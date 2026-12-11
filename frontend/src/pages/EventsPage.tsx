@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ApiClientError } from '../api/httpClient';
+import { BookingSuccessModal } from '../components/events/BookingSuccessModal';
 import { AttendeeDetails, BookModal } from '../components/events/BookModal';
 import { EventArtwork } from '../components/events/EventArtwork';
 import { EventDetailModal } from '../components/events/EventDetailModal';
@@ -9,6 +10,7 @@ import { EventGrid } from '../components/events/EventGrid';
 import { PageContainer } from '../components/layout/PageContainer';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
+import { ConfettiPopper } from '../components/ui/ConfettiPopper';
 import { EmptyState } from '../components/ui/EmptyState';
 import { Pagination } from '../components/ui/Pagination';
 import { EventCardSkeleton } from '../components/ui/Skeleton';
@@ -17,6 +19,7 @@ import { useBookEvent } from '../hooks/useBookEvent';
 import { useDebounce } from '../hooks/useDebounce';
 import { useEvents } from '../hooks/useEvents';
 import { useEventSearch } from '../hooks/useEventSearch';
+import { BookingItem } from '../types/booking';
 import { EventCategory, EventItem, EventSearchParams } from '../types/event';
 import { CATEGORY_LABELS } from '../utils/constants';
 import { getEventStatus } from '../utils/eventStatus';
@@ -24,11 +27,17 @@ import { formatLocalDateTime, formatPrice, toIsoWithOffset } from '../utils/form
 
 export function EventsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
   const { showToast } = useToast();
   const bookMutation = useBookEvent();
 
   const [selectedEvent, setSelectedEvent] = useState<EventItem | null>(null);
   const [detailEvent, setDetailEvent] = useState<EventItem | null>(null);
+  const [confirmedBooking, setConfirmedBooking] = useState<{
+    booking: BookingItem;
+    attendee: AttendeeDetails;
+  } | null>(null);
+  const [showPoppers, setShowPoppers] = useState(false);
 
   const filterValues: EventFilterValues = {
     name: searchParams.get('name') ?? '',
@@ -147,12 +156,11 @@ export function EventsPage() {
   const handleConfirmBooking = async (tickets: number, attendee: AttendeeDetails) => {
     if (!selectedEvent) return;
     try {
-      await bookMutation.mutateAsync({ eventId: selectedEvent.id, tickets });
-      showToast(
-        `Booked ${tickets} ticket${tickets > 1 ? 's' : ''} for ${selectedEvent.name} (${attendee.name})!`,
-        'success',
-      );
+      const res = await bookMutation.mutateAsync({ eventId: selectedEvent.id, tickets });
       setSelectedEvent(null);
+      setConfirmedBooking({ booking: res.booking, attendee });
+      setShowPoppers(true);
+      window.setTimeout(() => setShowPoppers(false), 3800);
     } catch (err) {
       const message =
         err instanceof ApiClientError ? err.message : 'Booking failed. Please try again.';
@@ -389,6 +397,23 @@ export function EventsPage() {
         onClose={() => setSelectedEvent(null)}
         onConfirm={handleConfirmBooking}
       />
+
+      <BookingSuccessModal
+        booking={confirmedBooking?.booking ?? null}
+        attendee={confirmedBooking?.attendee ?? null}
+        isOpen={Boolean(confirmedBooking)}
+        onClose={() => {
+          setConfirmedBooking(null);
+          setShowPoppers(false);
+        }}
+        onViewBookings={() => {
+          setConfirmedBooking(null);
+          setShowPoppers(false);
+          navigate('/bookings');
+        }}
+      />
+
+      <ConfettiPopper active={showPoppers} />
     </div>
   );
 }
