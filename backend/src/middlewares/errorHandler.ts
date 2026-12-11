@@ -62,8 +62,27 @@ export function errorHandler(
     return;
   }
 
+  if (hasPgErrorCode(err, '23505')) {
+    sendErrorResponse(res, 409, 'CONFLICT', 'Resource already exists');
+    return;
+  }
+
+  if (hasPgErrorCode(err, '22P02')) {
+    sendErrorResponse(res, 400, 'VALIDATION_ERROR', 'Invalid identifier format');
+    return;
+  }
+
   console.error('Unhandled error:', err);
   sendErrorResponse(res, 500, 'INTERNAL_SERVER_ERROR', 'Internal server error');
+}
+
+function hasPgErrorCode(err: unknown, pgCode: string): boolean {
+  return (
+    typeof err === 'object' &&
+    err !== null &&
+    'code' in err &&
+    (err as { code?: unknown }).code === pgCode
+  );
 }
 
 function isBodyParserError(err: unknown, errorType: string): boolean {

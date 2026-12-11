@@ -1,6 +1,7 @@
 import cors from 'cors';
 import express, { Express } from 'express';
 import helmet from 'helmet';
+import { AuthController } from './controllers/auth.controller';
 import { HealthController } from './controllers/health.controller';
 import { errorHandler } from './middlewares/errorHandler';
 import { notFound } from './middlewares/notFound';
@@ -9,6 +10,7 @@ import { createApiRouter } from './routes';
 export interface AppDependencies {
   corsOrigin: string;
   healthController: HealthController;
+  authController?: AuthController;
 }
 
 /**
@@ -21,7 +23,13 @@ export function createApp(deps: AppDependencies): Express {
   app.use(cors({ origin: deps.corsOrigin }));
   app.use(express.json({ limit: '10kb' }));
 
-  app.use('/api', createApiRouter({ healthController: deps.healthController }));
+  app.use(
+    '/api',
+    createApiRouter({
+      healthController: deps.healthController,
+      authController: deps.authController,
+    }),
+  );
 
   app.use(notFound);
   app.use(errorHandler);
