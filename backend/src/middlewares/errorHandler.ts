@@ -52,6 +52,25 @@ export function errorHandler(
     return;
   }
 
+  if (isBodyParserError(err, 'entity.parse.failed')) {
+    sendErrorResponse(res, 400, 'INVALID_JSON', 'Malformed JSON request body');
+    return;
+  }
+
+  if (isBodyParserError(err, 'entity.too.large')) {
+    sendErrorResponse(res, 413, 'PAYLOAD_TOO_LARGE', 'Request payload exceeds size limit');
+    return;
+  }
+
   console.error('Unhandled error:', err);
   sendErrorResponse(res, 500, 'INTERNAL_SERVER_ERROR', 'Internal server error');
+}
+
+function isBodyParserError(err: unknown, errorType: string): boolean {
+  return (
+    typeof err === 'object' &&
+    err !== null &&
+    'type' in err &&
+    (err as { type?: unknown }).type === errorType
+  );
 }
