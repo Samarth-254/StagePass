@@ -144,4 +144,43 @@ export class FakeEventModel implements EventRepository {
     event.updatedAt = new Date(now);
     return event;
   }
+
+  async decrementSeatsIfAvailable(
+    id: string,
+    tickets: number,
+    now: Date,
+    _trx?: TransactionContext,
+  ): Promise<EventRecord | null> {
+    const event = this.events.find(
+      (e) =>
+        e.id === id &&
+        e.deletedAt === null &&
+        e.dateTime.getTime() > now.getTime() &&
+        e.seatsAvailable >= tickets,
+    );
+    if (!event) return null;
+    event.seatsAvailable -= tickets;
+    event.updatedAt = new Date(now);
+    return event;
+  }
+
+  async findByIdForUpdate(id: string, trx?: TransactionContext): Promise<EventRecord | null> {
+    return this.findById(id, trx);
+  }
+
+  async incrementSeatsAvailable(
+    id: string,
+    tickets: number,
+    now: Date,
+    _trx?: TransactionContext,
+  ): Promise<EventRecord | null> {
+    const event = this.events.find((e) => e.id === id);
+    if (!event) return null;
+    if (event.seatsAvailable + tickets > event.totalSeats) {
+      throw new Error('events_seats_available_range constraint violated');
+    }
+    event.seatsAvailable += tickets;
+    event.updatedAt = new Date(now);
+    return event;
+  }
 }

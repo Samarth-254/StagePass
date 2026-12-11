@@ -1,9 +1,13 @@
+import { randomUUID } from 'crypto';
+import {
+  BookingRecord,
+  BookingRepository,
+  BookingWithEventRecord,
+  CreateBookingModelInput,
+} from '../../src/models/booking.model';
 import { TransactionContext } from '../../src/utils/transaction';
+import { FakeEventModel } from './FakeEventModel';
 
-/**
- * Minimal in-memory booking tracker for Slice 3 EventService unit tests;
- * expanded in Slice 4.
- */
 export class FakeBookingModelForEvents {
   public cancelledEventIds: string[] = [];
 
@@ -14,5 +18,94 @@ export class FakeBookingModelForEvents {
   ): Promise<number> {
     this.cancelledEventIds.push(eventId);
     return 1;
+  }
+}
+
+/**
+ * In-memory fake implementation of BookingRepository for isolated BookingService unit tests.
+ */
+export class FakeBookingModel implements BookingRepository {
+  public bookings: BookingRecord[] = [];
+
+  constructor(private readonly eventModel: FakeEventModel) {}
+
+  async create(data: CreateBookingModelInput, _trx?: TransactionContext): Promise<BookingRecord> {
+    const record: BookingRecord = {
+      id: randomUUID(),
+      userId: data.userId,
+      eventId: data.eventId,
+      tickets: data.tickets,
+      totalPriceCents: data.totalPriceCents,
+      status: 'confirmed',
+      bookedAt: new Date(data.now),
+      cancelledAt: null,
+    };
+    this.bookings.push(record);
+    return record;
+  }
+
+  async findByUserId(
+    userId: string,
+    page: number,
+    limit: number,
+  ): Promise<{ items: BookingWithEventRecord[]; total: number }> {
+    const matching = this.bookings
+      .filter((b) => b.userId === userId)
+      .sort((a, b) => b.bookedAt.getTime() - a.bookedAt.getTime() || b.id.localeCompare(a.id));
+
+    const offset = (page - 1) * limit;
+    const slice = matching.slice(offset, offset + limit);
+
+    const items: BookingWithEventRecord[] = slice.map((b) => {
+      const event = this.eventModel.events.find((e) => e.id === b.eventId)!;
+      return {
+        ...b,
+        event: {
+          id: event.id,
+          name: event.name,
+          eventCode: event.eventCode,
+          venue: event.venue,
+          dateTime: event.dateTime,
+        },
+      };
+    });
+
+    return { items, total: matching.length };
+  }
+
+  async findByIdForUserForUpdate(
+    id: string,
+    userId: string,
+    _trx?: TransactionContext,
+  ): Promise<BookingRecord | null> {
+    return this.bookings.find((b) => b.id === id && b.userId === userId) ?? null;
+  }
+
+  async markCancelledIfConfirmed(
+    id: string,
+    now: Date,
+    _trx?: TransactionContext,
+  ): Promise<BookingRecord | null> {
+    const booking = this.bookings.find((b) => b.id === id && b.status === 'confirmed');
+    if (!booking) return null;
+    booking.status = 'cancelled';
+    booking.cancelledAt = new Date(now);
+    return booking;
+  }
+
+  async cancelConfirmedByEventId(
+    eventId: string,
+    now: Date,
+    _trx?: TransactionContext,
+  ): Promise<number> {
+    let count = 0;
+    for (const b of this.bookings) {
+      if (b.eventId === eventId && b.status === 'confirmed') {
+        b.status = 'cancelled';
+        b.cancelledAt = new Date(now);
+        count++;
+      }
+    }
+    return count;
   }
 }
