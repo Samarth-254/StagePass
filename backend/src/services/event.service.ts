@@ -1,0 +1,293 @@
+import { ConflictError, NotFoundError, ValidationError } from '../errors/AppError';
+import {
+  EventCategory,
+  EventRecord,
+  EventRepository,
+  PaginatedResult,
+  PublicEvent,
+} from '../models/event.model';
+import { Clock } from '../utils/clock';
+import { centsToNumber, toCents } from '../utils/money';
+import { TransactionContext, TransactionManager } from '../utils/transaction';
+
+export interface EventBookingCanceller {
+  cancelConfirmedByEventId(
+    eventId: string,
+    now: Date,
+    trx?: TransactionContext,
+  ): Promise<number>;
+}
+
+export interface CreateEventInput {
+  eventCode: string;
+  name: string;
+  venue: string;
+  category: EventCategory;
+  dateTime: string;
+  ticketPrice: number;
+  totalSeats: number;
+}
+
+export interface UpdateEventInput {
+  eventCode?: string;
+  name?: string;
+  venue?: string;
+  category?: EventCategory;
+  dateTime?: string;
+  ticketPrice?: number;
+}
+
+export interface SearchEventsInput {
+  name?: string;
+  venue?: string;
+  category?: EventCategory;
+  dateFrom?: string;
+  dateTo?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  page: number;
+  limit: number;
+}
+
+export function toPublicEvent(event: EventRecord): PublicEvent {
+  return {
+    id: event.id,
+    eventCode: event.eventCode,
+    name: event.name,
+    venue: event.venue,
+    category: event.category,
+    dateTime: event.dateTime.toISOString(),
+    ticketPrice: centsToNumber(event.ticketPriceCents),
+    totalSeats: event.totalSeats,
+    seatsAvailable: event.seatsAvailable,
+  };
+}
+
+function isUniqueViolation(err: unknown): boolean {
+  return (
+    typeof err === 'object' &&
+    err !== null &&
+    'code' in err &&
+    (err as { code?: unknown }).code === '23505'
+  );
+}
+
+/**
+ * Encapsulates event catalog business rules, search, updates, capacity additions, and soft deletion.
+ */
+export class EventService {
+  constructor(
+    private readonly eventModel: EventRepository,
+    private readonly bookingModel: EventBookingCanceller,
+    private readonly txManager: TransactionManager,
+    private readonly clock: Clock,
+  ) {}
+
+  async createEvent(input: CreateEventInput): Promise<PublicEvent> {
+    const now = this.clock.now();
+    const parsedDate = new Date(input.dateTime);
+    if (parsedDate.getTime() <= now.getTime()) {
+      throw new ValidationError('Event dateTime must be in the future');
+    }
+
+    const normalizedCode = input.eventCode.trim().toUpperCase();
+    const existing = await this.eventModel.findByCode(normalizedCode);
+    if (existing) {
+      throw new ConflictError(
+        `Event code "${normalizedCode}" already exists`,
+        undefined,
+        'EVENT_CODE_EXISTS',
+      );
+    }
+
+    try {
+      const created = await this.eventModel.create({
+        eventCode: normalizedCode,
+        name: input.name.trim(),
+        venue: input.venue.trim(),
+        category: input.category,
+        dateTime: parsedDate,
+        ticketPriceCents: toCents(input.ticketPrice),
+        totalSeats: input.totalSeats,
+        now,
+      });
+      return toPublicEvent(created);
+    } catch (err) {
+      if (isUniqueViolation(err)) {
+        throw new ConflictError(
+          `Event code "${normalizedCode}" already exists`,
+          undefined,
+          'EVENT_CODE_EXISTS',
+        );
+      }
+      throw err;
+    }
+  }
+
+  async listEvents(params: { page: number; limit: number }): Promise<PaginatedResult<PublicEvent>> {
+    const now = this.clock.now();
+    const { items, total } = await this.eventModel.listUpcoming(now, params.page, params.limit);
+    return {
+      data: items.map(toPublicEvent),
+      pagination: {
+        page: params.page,
+        limit: params.limit,
+        total,
+        totalPages: total === 0 ? 0 : Math.ceil(total / params.limit),
+      },
+    };
+  }
+
+  async searchEvents(params: SearchEventsInput): Promise<PaginatedResult<PublicEvent>> {
+    const now = this.clock.now();
+    const dateFrom = params.dateFrom ? new Date(params.dateFrom) : undefined;
+    const dateTo = params.dateTo ? new Date(params.dateTo) : undefined;
+
+    if (dateFrom && dateTo && dateFrom.getTime() > dateTo.getTime()) {
+      throw new ValidationError('dateFrom must not be after dateTo');
+    }
+
+    const minPriceCents = params.minPrice !== undefined ? toCents(params.minPrice) : undefined;
+    const maxPriceCents = params.maxPrice !== undefined ? toCents(params.maxPrice) : undefined;
+
+    if (minPriceCents !== undefined && maxPriceCents !== undefined && minPriceCents > maxPriceCents) {
+      throw new ValidationError('minPrice must not exceed maxPrice');
+    }
+
+    const { items, total } = await this.eventModel.searchUpcoming(now, {
+      name: params.name,
+      venue: params.venue,
+      category: params.category,
+      dateFrom,
+      dateTo,
+      minPriceCents,
+      maxPriceCents,
+      page: params.page,
+      limit: params.limit,
+    });
+
+    return {
+      data: items.map(toPublicEvent),
+      pagination: {
+        page: params.page,
+        limit: params.limit,
+        total,
+        totalPages: total === 0 ? 0 : Math.ceil(total / params.limit),
+      },
+    };
+  }
+
+  async getEventById(id: string): Promise<PublicEvent> {
+    const event = await this.eventModel.findById(id);
+    if (!event) {
+      throw new NotFoundError('Event not found', undefined, 'EVENT_NOT_FOUND');
+    }
+    return toPublicEvent(event);
+  }
+
+  async updateEvent(id: string, input: UpdateEventInput): Promise<PublicEvent> {
+    const now = this.clock.now();
+    const existing = await this.eventModel.findById(id);
+    if (!existing) {
+      throw new NotFoundError('Event not found', undefined, 'EVENT_NOT_FOUND');
+    }
+
+    if (existing.dateTime.getTime() <= now.getTime()) {
+      throw new ConflictError(
+        'Cannot update an event that has already started',
+        undefined,
+        'EVENT_ALREADY_STARTED',
+      );
+    }
+
+    let parsedDate: Date | undefined;
+    if (input.dateTime !== undefined) {
+      parsedDate = new Date(input.dateTime);
+      if (parsedDate.getTime() <= now.getTime()) {
+        throw new ValidationError('Event dateTime must be in the future');
+      }
+    }
+
+    let normalizedCode: string | undefined;
+    if (input.eventCode !== undefined) {
+      normalizedCode = input.eventCode.trim().toUpperCase();
+      if (normalizedCode !== existing.eventCode) {
+        const collision = await this.eventModel.findByCode(normalizedCode);
+        if (collision && collision.id !== id) {
+          throw new ConflictError(
+            `Event code "${normalizedCode}" already exists`,
+            undefined,
+            'EVENT_CODE_EXISTS',
+          );
+        }
+      }
+    }
+
+    try {
+      const updated = await this.eventModel.updateById(
+        id,
+        {
+          eventCode: normalizedCode,
+          name: input.name,
+          venue: input.venue,
+          category: input.category,
+          dateTime: parsedDate,
+          ticketPriceCents:
+            input.ticketPrice !== undefined ? toCents(input.ticketPrice) : undefined,
+        },
+        now,
+      );
+
+      if (!updated) {
+        throw new NotFoundError('Event not found', undefined, 'EVENT_NOT_FOUND');
+      }
+
+      return toPublicEvent(updated);
+    } catch (err) {
+      if (isUniqueViolation(err) && normalizedCode) {
+        throw new ConflictError(
+          `Event code "${normalizedCode}" already exists`,
+          undefined,
+          'EVENT_CODE_EXISTS',
+        );
+      }
+      throw err;
+    }
+  }
+
+  async deleteEvent(id: string): Promise<void> {
+    const now = this.clock.now();
+
+    await this.txManager.run(async (trx) => {
+      const deleted = await this.eventModel.softDelete(id, now, trx);
+      if (!deleted) {
+        throw new NotFoundError('Event not found', undefined, 'EVENT_NOT_FOUND');
+      }
+
+      await this.bookingModel.cancelConfirmedByEventId(id, now, trx);
+    });
+  }
+
+  async addSeats(id: string, seats: number): Promise<PublicEvent> {
+    const now = this.clock.now();
+    const existing = await this.eventModel.findById(id);
+    if (!existing) {
+      throw new NotFoundError('Event not found', undefined, 'EVENT_NOT_FOUND');
+    }
+
+    if (existing.dateTime.getTime() <= now.getTime()) {
+      throw new ConflictError(
+        'Cannot add seats to an event that has already started',
+        undefined,
+        'EVENT_ALREADY_STARTED',
+      );
+    }
+
+    const updated = await this.eventModel.addSeats(id, seats, now);
+    if (!updated) {
+      throw new NotFoundError('Event not found', undefined, 'EVENT_NOT_FOUND');
+    }
+
+    return toPublicEvent(updated);
+  }
+}
