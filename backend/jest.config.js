@@ -6,6 +6,7 @@ const sharedConfig = {
   transform: {
     '^.+\\.ts$': ['ts-jest', { tsconfig: 'tsconfig.json' }],
   },
+  setupFiles: ['<rootDir>/tests/setup.ts'],
   clearMocks: true,
 };
 
