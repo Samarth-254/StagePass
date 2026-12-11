@@ -41,20 +41,25 @@ export function MyBookingsPage() {
   return (
     <PageContainer>
       <div className="mb-8">
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">My Bookings</h1>
-        <p className="mt-1 text-sm text-slate-500">
-          View your confirmed and cancelled tickets. Upcoming bookings can be cancelled before the
-          event starts.
+        <p className="text-xs font-semibold uppercase tracking-widest text-fuchsia-400">
+          Your Wallet
+        </p>
+        <h1 className="mt-1 font-display text-3xl font-extrabold tracking-tight text-white">
+          My Tickets
+        </h1>
+        <p className="mt-1.5 text-sm text-zinc-400">
+          Manage your upcoming passes. Confirmed tickets can be cancelled anytime before the show
+          starts.
         </p>
       </div>
 
       {bookingsQuery.isLoading ? (
-        <div className="flex justify-center py-16">
-          <Spinner size="lg" className="text-indigo-600" />
+        <div className="flex justify-center py-20">
+          <Spinner size="lg" className="text-fuchsia-400" />
         </div>
       ) : bookingsQuery.isError ? (
-        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-8 text-center">
-          <p className="text-sm font-semibold text-rose-800">
+        <div className="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-8 text-center">
+          <p className="text-sm font-semibold text-rose-200">
             {bookingsQuery.error instanceof ApiClientError
               ? bookingsQuery.error.message
               : 'Failed to load bookings.'}
@@ -70,12 +75,12 @@ export function MyBookingsPage() {
         </div>
       ) : bookings.length === 0 ? (
         <EmptyState
-          title="No bookings yet"
-          description="You haven't booked any tickets yet. Explore upcoming events to reserve your seats."
+          title="No tickets yet"
+          description="You haven't booked any events yet. Explore upcoming shows and lock in your seats."
           action={
             <Link
               to="/events"
-              className="inline-flex items-center rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500"
+              className="inline-flex items-center rounded-xl bg-gradient-to-r from-violet-600 via-fuchsia-600 to-rose-500 px-5 py-2.5 text-sm font-semibold text-white shadow-lg hover:brightness-110"
             >
               Browse events
             </Link>

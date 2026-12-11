@@ -72,7 +72,7 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs transition-opacity"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md transition-opacity"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) {
           onClose();
@@ -85,17 +85,17 @@ export function Modal({
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className={`w-full ${maxWidthClass} rounded-2xl bg-white p-6 shadow-xl ring-1 ring-slate-200 transition-transform focus:outline-none`}
+        className={`animate-modal-in w-full ${maxWidthClass} rounded-2xl border border-white/15 bg-[#16161F] p-6 text-zinc-100 shadow-2xl shadow-black/60 focus:outline-none`}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-slate-100 pb-4">
-          <h2 id={titleId} className="text-lg font-semibold text-slate-900">
+        <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-4">
+          <h2 id={titleId} className="text-lg font-bold tracking-tight text-white">
             {title}
           </h2>
           <button
             type="button"
             aria-label="Close modal"
             onClick={onClose}
-            className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            className="rounded-lg p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white focus:outline-none focus:ring-2 focus:ring-fuchsia-500"
           >
             <span aria-hidden="true" className="text-lg leading-none">
               &times;

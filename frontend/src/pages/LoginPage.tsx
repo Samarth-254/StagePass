@@ -64,19 +64,29 @@ export function LoginPage() {
   };
 
   return (
-    <div className="mx-auto flex min-h-[calc(100vh-8rem)] max-w-md items-center px-4 py-12">
-      <div className="w-full rounded-2xl border border-slate-200/80 bg-white p-8 shadow-sm">
-        <div className="mb-6">
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Sign in to StagePass</h1>
-          <p className="mt-1.5 text-sm text-slate-500">
-            Book concerts, conferences, sports, and theatre tickets.
+    <div className="relative flex min-h-[calc(100vh-4rem)] items-center justify-center overflow-hidden px-4 py-12">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-32 left-1/2 h-96 w-[38rem] -translate-x-1/2 rounded-full bg-gradient-to-r from-violet-600/25 via-fuchsia-500/20 to-rose-500/25 blur-3xl"
+      />
+
+      <div className="relative w-full max-w-md rounded-3xl border border-white/10 bg-[#13131A]/90 p-8 shadow-2xl shadow-black/60 backdrop-blur-xl">
+        <div className="mb-7">
+          <p className="text-xs font-semibold uppercase tracking-widest text-fuchsia-400">
+            Live Experiences Await
+          </p>
+          <h1 className="mt-2 font-display text-2xl font-extrabold tracking-tight text-white">
+            Sign in to StagePass
+          </h1>
+          <p className="mt-1.5 text-sm text-zinc-400">
+            Book concerts, conferences, sports clashes, and theatre nights.
           </p>
         </div>
 
         {serverError && (
           <div
             role="alert"
-            className="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700"
+            className="mb-5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm font-medium text-rose-200"
           >
             {serverError}
           </div>
@@ -101,14 +111,14 @@ export function LoginPage() {
             onChange={(e) => setPassword(e.target.value)}
             error={fieldErrors.password}
           />
-          <Button type="submit" isLoading={isSubmitting} className="w-full">
+          <Button type="submit" isLoading={isSubmitting} className="mt-2 w-full">
             Sign in
           </Button>
         </form>
 
-        <p className="mt-6 text-center text-sm text-slate-600">
+        <p className="mt-6 text-center text-sm text-zinc-400">
           Don&apos;t have an account?{' '}
-          <Link to="/register" className="font-semibold text-indigo-600 hover:text-indigo-500">
+          <Link to="/register" className="font-semibold text-fuchsia-400 hover:text-fuchsia-300">
             Create one
           </Link>
         </p>

@@ -2,9 +2,11 @@ import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ApiClientError } from '../api/httpClient';
 import { BookModal } from '../components/events/BookModal';
+import { EventArtwork } from '../components/events/EventArtwork';
 import { EventFilters, EventFilterValues } from '../components/events/EventFilters';
 import { EventGrid } from '../components/events/EventGrid';
 import { PageContainer } from '../components/layout/PageContainer';
+import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { EmptyState } from '../components/ui/EmptyState';
 import { Pagination } from '../components/ui/Pagination';
@@ -15,7 +17,9 @@ import { useDebounce } from '../hooks/useDebounce';
 import { useEvents } from '../hooks/useEvents';
 import { useEventSearch } from '../hooks/useEventSearch';
 import { EventCategory, EventItem, EventSearchParams } from '../types/event';
-import { toIsoWithOffset } from '../utils/format';
+import { CATEGORY_LABELS } from '../utils/constants';
+import { getEventStatus } from '../utils/eventStatus';
+import { formatLocalDateTime, formatPrice, toIsoWithOffset } from '../utils/format';
 
 export function EventsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -126,7 +130,10 @@ export function EventsPage() {
     if (!selectedEvent) return;
     try {
       await bookMutation.mutateAsync({ eventId: selectedEvent.id, tickets });
-      showToast(`Booked ${tickets} ticket${tickets > 1 ? 's' : ''} for ${selectedEvent.name}!`, 'success');
+      showToast(
+        `Booked ${tickets} ticket${tickets > 1 ? 's' : ''} for ${selectedEvent.name}!`,
+        'success',
+      );
       setSelectedEvent(null);
     } catch (err) {
       const message =
@@ -143,21 +150,62 @@ export function EventsPage() {
 
   const events = activeQuery.data?.data ?? [];
   const pagination = activeQuery.data?.pagination;
+  const showSpotlight = !hasActiveFilters && page === 1 && events.length > 1;
+  const spotlightEvent = showSpotlight ? events[0] : null;
+  const gridEvents = showSpotlight ? events.slice(1) : events;
+  const spotlightStatus = spotlightEvent ? getEventStatus(spotlightEvent) : null;
 
   return (
     <PageContainer>
-      <section className="mb-8 rounded-2xl bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-700 px-6 py-8 text-white shadow-md sm:px-10">
-        <p className="text-xs font-semibold uppercase tracking-widest text-indigo-200">
-          Live Experiences
-        </p>
-        <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
-          Discover upcoming events near you
-        </h1>
-        <p className="mt-2 max-w-2xl text-sm text-indigo-100">
-          Browse concerts, tech conferences, sports clashes, and theatre performances. Instant
-          confirmation with real-time seat availability.
-        </p>
-      </section>
+      {spotlightEvent ? (
+        <section className="group relative mb-8 overflow-hidden rounded-3xl border border-white/15 bg-[#13131A] shadow-2xl shadow-black/50">
+          <EventArtwork category={spotlightEvent.category} className="absolute inset-0 h-full w-full opacity-90" />
+          <div className="relative z-10 flex flex-col justify-between gap-6 bg-gradient-to-r from-zinc-950/95 via-zinc-950/75 to-transparent p-7 sm:p-10 lg:flex-row lg:items-end">
+            <div className="max-w-2xl">
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge variant="violet">Featured Drop</Badge>
+                <Badge variant="indigo">{CATEGORY_LABELS[spotlightEvent.category]}</Badge>
+                {spotlightStatus === 'LOW' && (
+                  <Badge variant="amber">Only {spotlightEvent.seatsAvailable} left</Badge>
+                )}
+                {spotlightStatus === 'SOLD_OUT' && <Badge variant="rose">Sold out</Badge>}
+              </div>
+
+              <h1 className="mt-4 font-display text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+                {spotlightEvent.name}
+              </h1>
+              <p className="mt-2 text-sm font-medium text-zinc-300 sm:text-base">
+                {spotlightEvent.venue} &middot; {formatLocalDateTime(spotlightEvent.dateTime)}
+              </p>
+            </div>
+
+            <div className="flex items-center gap-5">
+              <div>
+                <p className="text-xs uppercase tracking-wider text-zinc-400">Starting at</p>
+                <p className="font-display text-2xl font-extrabold text-white">
+                  {formatPrice(spotlightEvent.ticketPrice)}
+                </p>
+              </div>
+              <Button
+                variant="primary"
+                disabled={spotlightStatus === 'SOLD_OUT' || spotlightStatus === 'STARTED'}
+                onClick={() => setSelectedEvent(spotlightEvent)}
+              >
+                {spotlightStatus === 'SOLD_OUT' ? 'Sold out' : 'Grab Tickets'}
+              </Button>
+            </div>
+          </div>
+        </section>
+      ) : (
+        <section className="mb-8">
+          <p className="text-xs font-semibold uppercase tracking-widest text-fuchsia-400">
+            Live Experiences
+          </p>
+          <h1 className="mt-1 font-display text-3xl font-extrabold tracking-tight text-white">
+            Discover events near you
+          </h1>
+        </section>
+      )}
 
       <EventFilters
         values={filterValues}
@@ -175,8 +223,8 @@ export function EventsPage() {
             ))}
           </div>
         ) : activeQuery.isError ? (
-          <div className="rounded-2xl border border-rose-200 bg-rose-50 p-8 text-center">
-            <p className="text-sm font-semibold text-rose-800">
+          <div className="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-8 text-center">
+            <p className="text-sm font-semibold text-rose-200">
               {activeQuery.error instanceof ApiClientError
                 ? activeQuery.error.message
                 : 'Failed to load events.'}
@@ -199,7 +247,17 @@ export function EventsPage() {
           />
         ) : (
           <>
-            <EventGrid events={events} onBook={setSelectedEvent} />
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="font-display text-lg font-bold text-white">
+                {hasActiveFilters ? 'Matching Events' : 'Happening Soon'}
+              </h2>
+              {pagination && (
+                <span className="text-xs font-medium text-zinc-400">
+                  {pagination.total} upcoming {pagination.total === 1 ? 'event' : 'events'}
+                </span>
+              )}
+            </div>
+            <EventGrid events={gridEvents} onBook={setSelectedEvent} />
             {pagination && (
               <Pagination
                 page={pagination.page}

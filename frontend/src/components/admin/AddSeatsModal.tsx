@@ -53,8 +53,8 @@ export function AddSeatsModal({
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Add Seats" maxWidthClass="max-w-md">
-      <p className="mb-4 text-sm text-slate-600">
-        Increase capacity for <span className="font-semibold text-slate-900">{event.name}</span>{' '}
+      <p className="mb-4 text-sm text-zinc-300">
+        Increase capacity for <span className="font-semibold text-white">{event.name}</span>{' '}
         (currently {event.seatsAvailable} / {event.totalSeats} available).
       </p>
 

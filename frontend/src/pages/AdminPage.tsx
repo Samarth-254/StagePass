@@ -75,21 +75,26 @@ export function AdminPage() {
     <PageContainer>
       <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Manage Events</h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Create upcoming events, update details, expand seat capacity, or remove events.
+          <p className="text-xs font-semibold uppercase tracking-widest text-fuchsia-400">
+            Organizer Console
+          </p>
+          <h1 className="mt-1 font-display text-3xl font-extrabold tracking-tight text-white">
+            Manage Events
+          </h1>
+          <p className="mt-1 text-sm text-zinc-400">
+            Create upcoming shows, update event details, expand seat capacity, or remove events.
           </p>
         </div>
-        <Button onClick={handleOpenCreate}>New event</Button>
+        <Button onClick={handleOpenCreate}>+ New event</Button>
       </div>
 
       {eventsQuery.isLoading ? (
-        <div className="flex justify-center py-16">
-          <Spinner size="lg" className="text-indigo-600" />
+        <div className="flex justify-center py-20">
+          <Spinner size="lg" className="text-fuchsia-400" />
         </div>
       ) : eventsQuery.isError ? (
-        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-8 text-center">
-          <p className="text-sm font-semibold text-rose-800">
+        <div className="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-8 text-center">
+          <p className="text-sm font-semibold text-rose-200">
             {eventsQuery.error instanceof ApiClientError
               ? eventsQuery.error.message
               : 'Failed to load events.'}
@@ -107,7 +112,7 @@ export function AdminPage() {
         <EmptyState
           title="No upcoming events"
           description="Create your first event to start accepting bookings."
-          action={<Button onClick={handleOpenCreate}>New event</Button>}
+          action={<Button onClick={handleOpenCreate}>+ New event</Button>}
         />
       ) : (
         <>

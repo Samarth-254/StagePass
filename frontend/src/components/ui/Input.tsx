@@ -12,22 +12,22 @@ export function Input({ label, error, id, className = '', ...props }: InputProps
 
   return (
     <div className="space-y-1.5">
-      <label htmlFor={inputId} className="block text-sm font-medium text-slate-700">
+      <label htmlFor={inputId} className="block text-xs font-semibold uppercase tracking-wider text-zinc-400">
         {label}
       </label>
       <input
         id={inputId}
         aria-invalid={Boolean(error)}
         aria-describedby={error ? errorId : undefined}
-        className={`block w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 shadow-xs transition-colors focus:outline-none focus:ring-2 focus:ring-offset-0 ${
+        className={`block w-full rounded-xl border bg-zinc-900/90 px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 transition-colors focus:outline-none focus:ring-2 focus:ring-offset-0 [color-scheme:dark] ${
           error
-            ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-500/20'
-            : 'border-slate-200 focus:border-indigo-500 focus:ring-indigo-500/20'
+            ? 'border-rose-500/70 focus:border-rose-500 focus:ring-rose-500/25'
+            : 'border-white/10 focus:border-fuchsia-500 focus:ring-fuchsia-500/25'
         } ${className}`}
         {...props}
       />
       {error && (
-        <p id={errorId} className="text-xs font-medium text-rose-600">
+        <p id={errorId} className="text-xs font-medium text-rose-400">
           {error}
         </p>
       )}
