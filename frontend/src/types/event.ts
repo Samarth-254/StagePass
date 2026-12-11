@@ -10,6 +10,8 @@ export interface EventItem {
   ticketPrice: number;
   totalSeats: number;
   seatsAvailable: number;
+  imageUrl?: string | null;
+  description?: string | null;
 }
 
 export interface CreateEventPayload {
@@ -20,6 +22,8 @@ export interface CreateEventPayload {
   dateTime: string;
   ticketPrice: number;
   totalSeats: number;
+  imageUrl?: string | null;
+  description?: string | null;
 }
 
 export type UpdateEventPayload = Partial<Omit<CreateEventPayload, 'totalSeats'>>;

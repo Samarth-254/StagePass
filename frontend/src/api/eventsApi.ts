@@ -50,4 +50,13 @@ export const eventsApi = {
     });
     return data;
   },
+
+  async uploadImage(file: File): Promise<{ imageUrl: string }> {
+    const { data } = await httpClient.post<{ imageUrl: string }>('/uploads/image', file, {
+      headers: {
+        'Content-Type': file.type,
+      },
+    });
+    return data;
+  },
 };

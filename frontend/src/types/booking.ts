@@ -6,6 +6,8 @@ export interface BookingEventSummary {
   eventCode: string;
   venue: string;
   dateTime: string;
+  imageUrl?: string | null;
+  description?: string | null;
 }
 
 export interface BookingItem {

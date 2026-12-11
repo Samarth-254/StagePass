@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ApiClientError } from '../api/httpClient';
+import { BookingDetailModal } from '../components/bookings/BookingDetailModal';
 import { BookingList } from '../components/bookings/BookingList';
 import { PageContainer } from '../components/layout/PageContainer';
 import { Button } from '../components/ui/Button';
@@ -13,8 +14,12 @@ import { useBookings } from '../hooks/useBookings';
 import { useCancelBooking } from '../hooks/useCancelBooking';
 import { BookingItem } from '../types/booking';
 
+type StatusFilter = 'all' | 'confirmed' | 'cancelled';
+
 export function MyBookingsPage() {
   const [page, setPage] = useState(1);
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [detailBooking, setDetailBooking] = useState<BookingItem | null>(null);
   const [bookingToCancel, setBookingToCancel] = useState<BookingItem | null>(null);
   const { showToast } = useToast();
 
@@ -35,20 +40,54 @@ export function MyBookingsPage() {
     }
   };
 
-  const bookings = bookingsQuery.data?.data ?? [];
+  const allBookings = useMemo(() => bookingsQuery.data?.data ?? [], [bookingsQuery.data]);
   const pagination = bookingsQuery.data?.pagination;
+
+  const filteredBookings = useMemo(() => {
+    if (statusFilter === 'all') return allBookings;
+    return allBookings.filter((b) => b.status === statusFilter);
+  }, [allBookings, statusFilter]);
+
+  const confirmedCount = allBookings.filter((b) => b.status === 'confirmed').length;
+  const cancelledCount = allBookings.filter((b) => b.status === 'cancelled').length;
 
   return (
     <PageContainer>
-      <div className="mb-8">
-        <p className="text-xs font-bold uppercase tracking-widest text-rose-600">Your Passes</p>
-        <h1 className="mt-1 font-display text-3xl font-extrabold tracking-tight text-slate-900">
-          My Bookings
-        </h1>
-        <p className="mt-1 text-sm text-slate-500">
-          View your confirmed and cancelled tickets. Upcoming bookings can be cancelled before the
-          event starts.
-        </p>
+      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-widest text-rose-600">Your Passes</p>
+          <h1 className="mt-1 font-display text-3xl font-extrabold tracking-tight text-slate-900">
+            My Bookings
+          </h1>
+          <p className="mt-1 text-sm text-slate-500">
+            Click any pass to view full event details and booking receipt.
+          </p>
+        </div>
+
+        {allBookings.length > 0 && (
+          <div className="inline-flex rounded-xl bg-white p-1 ring-1 ring-slate-200 shadow-xs">
+            {(
+              [
+                { key: 'all', label: `All (${allBookings.length})` },
+                { key: 'confirmed', label: `Confirmed (${confirmedCount})` },
+                { key: 'cancelled', label: `Cancelled (${cancelledCount})` },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => setStatusFilter(tab.key)}
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  statusFilter === tab.key
+                    ? 'bg-rose-600 text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {bookingsQuery.isLoading ? (
@@ -71,7 +110,7 @@ export function MyBookingsPage() {
             Retry
           </Button>
         </div>
-      ) : bookings.length === 0 ? (
+      ) : allBookings.length === 0 ? (
         <EmptyState
           title="No bookings yet"
           description="You haven't booked any tickets yet. Explore upcoming events to reserve your seats."
@@ -84,9 +123,23 @@ export function MyBookingsPage() {
             </Link>
           }
         />
+      ) : filteredBookings.length === 0 ? (
+        <EmptyState
+          title={`No ${statusFilter} bookings`}
+          description="Switch filter tabs to view your other bookings."
+          action={
+            <Button variant="secondary" onClick={() => setStatusFilter('all')}>
+              Show all bookings
+            </Button>
+          }
+        />
       ) : (
         <>
-          <BookingList bookings={bookings} onCancel={setBookingToCancel} />
+          <BookingList
+            bookings={filteredBookings}
+            onSelect={setDetailBooking}
+            onCancel={setBookingToCancel}
+          />
           {pagination && (
             <Pagination
               page={pagination.page}
@@ -96,6 +149,13 @@ export function MyBookingsPage() {
           )}
         </>
       )}
+
+      <BookingDetailModal
+        booking={detailBooking}
+        isOpen={Boolean(detailBooking)}
+        onClose={() => setDetailBooking(null)}
+        onCancel={setBookingToCancel}
+      />
 
       <ConfirmDialog
         isOpen={Boolean(bookingToCancel)}

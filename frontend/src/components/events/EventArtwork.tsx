@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { EventCategory } from '../../types/event';
+import { resolveImageUrl } from '../../utils/format';
 
 const CATEGORY_POSTER_STYLES: Record<
   EventCategory,
@@ -28,11 +30,29 @@ const CATEGORY_POSTER_STYLES: Record<
 
 interface EventArtworkProps {
   category: EventCategory;
+  imageUrl?: string | null;
+  alt?: string;
   className?: string;
 }
 
-export function EventArtwork({ category, className = '' }: EventArtworkProps) {
+export function EventArtwork({ category, imageUrl, alt = '', className = '' }: EventArtworkProps) {
+  const [imgFailed, setImgFailed] = useState(false);
+  const resolvedSrc = resolveImageUrl(imageUrl);
   const style = CATEGORY_POSTER_STYLES[category];
+
+  if (resolvedSrc && !imgFailed) {
+    return (
+      <div className={`relative overflow-hidden bg-slate-200 ${className}`}>
+        <img
+          src={resolvedSrc}
+          alt={alt}
+          loading="lazy"
+          onError={() => setImgFailed(true)}
+          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+        />
+      </div>
+    );
+  }
 
   return (
     <div
@@ -51,12 +71,7 @@ export function EventArtwork({ category, className = '' }: EventArtworkProps) {
         xmlns="http://www.w3.org/2000/svg"
       >
         <defs>
-          <pattern
-            id={`dots-${category}`}
-            width="20"
-            height="20"
-            patternUnits="userSpaceOnUse"
-          >
+          <pattern id={`dots-${category}`} width="20" height="20" patternUnits="userSpaceOnUse">
             <circle cx="2" cy="2" r="1.2" fill="white" />
           </pattern>
         </defs>

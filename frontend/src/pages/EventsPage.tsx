@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { ApiClientError } from '../api/httpClient';
 import { BookModal } from '../components/events/BookModal';
 import { EventArtwork } from '../components/events/EventArtwork';
+import { EventDetailModal } from '../components/events/EventDetailModal';
 import { EventFilters, EventFilterValues } from '../components/events/EventFilters';
 import { EventGrid } from '../components/events/EventGrid';
 import { PageContainer } from '../components/layout/PageContainer';
@@ -27,6 +28,7 @@ export function EventsPage() {
   const bookMutation = useBookEvent();
 
   const [selectedEvent, setSelectedEvent] = useState<EventItem | null>(null);
+  const [detailEvent, setDetailEvent] = useState<EventItem | null>(null);
 
   const filterValues: EventFilterValues = {
     name: searchParams.get('name') ?? '',
@@ -214,9 +216,17 @@ export function EventsPage() {
                 </div>
 
                 <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-                  <article className="group relative flex flex-col justify-between overflow-hidden rounded-2xl bg-white ring-1 ring-slate-200/90 shadow-sm lg:col-span-7">
+                  <article
+                    onClick={() => setDetailEvent(leadEvent)}
+                    className="group relative flex cursor-pointer flex-col justify-between overflow-hidden rounded-2xl bg-white ring-1 ring-slate-200/90 shadow-sm transition-shadow hover:shadow-lg lg:col-span-7"
+                  >
                     <div className="relative h-64 w-full sm:h-72">
-                      <EventArtwork category={leadEvent.category} className="h-full w-full" />
+                      <EventArtwork
+                        category={leadEvent.category}
+                        imageUrl={leadEvent.imageUrl}
+                        alt={leadEvent.name}
+                        className="h-full w-full"
+                      />
                       <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/95 via-slate-950/60 to-transparent p-6 text-white">
                         <Badge variant="rose">{CATEGORY_LABELS[leadEvent.category]}</Badge>
                         <h2 className="mt-2 font-display text-2xl font-extrabold tracking-tight sm:text-3xl">
@@ -242,7 +252,10 @@ export function EventsPage() {
                           getEventStatus(leadEvent) === 'SOLD_OUT' ||
                           getEventStatus(leadEvent) === 'STARTED'
                         }
-                        onClick={() => setSelectedEvent(leadEvent)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSelectedEvent(leadEvent);
+                        }}
                       >
                         {getEventStatus(leadEvent) === 'SOLD_OUT' ? 'Sold out' : 'Book Now'}
                       </Button>
@@ -256,10 +269,16 @@ export function EventsPage() {
                       return (
                         <article
                           key={ev.id}
-                          className="group flex flex-1 overflow-hidden rounded-2xl bg-white ring-1 ring-slate-200/90 shadow-xs transition-shadow hover:shadow-md"
+                          onClick={() => setDetailEvent(ev)}
+                          className="group flex flex-1 cursor-pointer overflow-hidden rounded-2xl bg-white ring-1 ring-slate-200/90 shadow-xs transition-shadow hover:shadow-md"
                         >
                           <div className="relative w-32 shrink-0 sm:w-36">
-                            <EventArtwork category={ev.category} className="h-full w-full" />
+                            <EventArtwork
+                              category={ev.category}
+                              imageUrl={ev.imageUrl}
+                              alt={ev.name}
+                              className="h-full w-full"
+                            />
                           </div>
                           <div className="flex flex-1 flex-col justify-between p-4">
                             <div>
@@ -291,7 +310,10 @@ export function EventsPage() {
                               <Button
                                 size="sm"
                                 disabled={disabled}
-                                onClick={() => setSelectedEvent(ev)}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setSelectedEvent(ev);
+                                }}
                               >
                                 {status === 'SOLD_OUT' ? 'Sold out' : 'Book'}
                               </Button>
@@ -317,7 +339,11 @@ export function EventsPage() {
                     </span>
                   )}
                 </div>
-                <EventGrid events={gridEvents} onBook={setSelectedEvent} />
+                <EventGrid
+                  events={gridEvents}
+                  onSelect={setDetailEvent}
+                  onBook={setSelectedEvent}
+                />
               </section>
             )}
 
@@ -331,6 +357,13 @@ export function EventsPage() {
           </div>
         )}
       </PageContainer>
+
+      <EventDetailModal
+        event={detailEvent}
+        isOpen={Boolean(detailEvent)}
+        onClose={() => setDetailEvent(null)}
+        onBook={setSelectedEvent}
+      />
 
       <BookModal
         event={selectedEvent}

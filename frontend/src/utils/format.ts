@@ -1,4 +1,4 @@
-import { CURRENCY_CODE, CURRENCY_LOCALE } from './constants';
+import { API_BASE_URL, CURRENCY_CODE, CURRENCY_LOCALE } from './constants';
 
 const currencyFormatter = new Intl.NumberFormat(CURRENCY_LOCALE, {
   style: 'currency',
@@ -36,4 +36,14 @@ export function toDateTimeLocalValue(isoString: string): string {
   const hours = pad(date.getHours());
   const minutes = pad(date.getMinutes());
   return `${year}-${month}-${day}T${hours}:${minutes}`;
+}
+
+export function resolveImageUrl(imageUrl?: string | null): string | null {
+  if (!imageUrl) return null;
+  if (/^https?:\/\//i.test(imageUrl)) return imageUrl;
+  if (imageUrl.startsWith('/')) {
+    const origin = API_BASE_URL.replace(/\/api$/, '');
+    return `${origin}${imageUrl}`;
+  }
+  return imageUrl;
 }

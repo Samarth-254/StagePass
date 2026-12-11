@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { eventsApi } from '../../api/eventsApi';
 import { ApiClientError } from '../../api/httpClient';
 import {
   CreateEventPayload,
@@ -7,7 +8,7 @@ import {
   UpdateEventPayload,
 } from '../../types/event';
 import { CATEGORY_LABELS, EVENT_CATEGORIES } from '../../utils/constants';
-import { toDateTimeLocalValue, toIsoWithOffset } from '../../utils/format';
+import { resolveImageUrl, toDateTimeLocalValue, toIsoWithOffset } from '../../utils/format';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
 import { Modal } from '../ui/Modal';
@@ -44,6 +45,9 @@ export function EventForm({
   const [dateTime, setDateTime] = useState('');
   const [ticketPrice, setTicketPrice] = useState('0');
   const [totalSeats, setTotalSeats] = useState('100');
+  const [imageUrl, setImageUrl] = useState('');
+  const [description, setDescription] = useState('');
+  const [isUploading, setIsUploading] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -59,6 +63,8 @@ export function EventForm({
       setCategory(editingEvent.category);
       setDateTime(toDateTimeLocalValue(editingEvent.dateTime));
       setTicketPrice(String(editingEvent.ticketPrice));
+      setImageUrl(editingEvent.imageUrl ?? '');
+      setDescription(editingEvent.description ?? '');
     } else {
       setEventCode('');
       setName('');
@@ -67,8 +73,28 @@ export function EventForm({
       setDateTime('');
       setTicketPrice('499');
       setTotalSeats('100');
+      setImageUrl('');
+      setDescription('');
     }
   }, [isOpen, editingEvent]);
+
+  const handleImageFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setFieldErrors((prev) => ({ ...prev, imageUrl: '' }));
+    setIsUploading(true);
+    try {
+      const res = await eventsApi.uploadImage(file);
+      setImageUrl(res.imageUrl);
+    } catch (err) {
+      const message =
+        err instanceof ApiClientError ? err.message : 'Image upload failed (max 3MB JPEG/PNG/WebP).';
+      setFieldErrors((prev) => ({ ...prev, imageUrl: message }));
+    } finally {
+      setIsUploading(false);
+    }
+  };
 
   const applyServerError = (err: unknown) => {
     if (!(err instanceof ApiClientError)) {
@@ -123,10 +149,18 @@ export function EventForm({
       }
     }
 
+    const trimmedImage = imageUrl.trim();
+    if (trimmedImage && !trimmedImage.startsWith('/uploads/') && !/^https?:\/\//i.test(trimmedImage)) {
+      errors.imageUrl = 'Upload a file or enter an http(s):// image URL';
+    }
+
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
       return;
     }
+
+    const normalizedImage = trimmedImage || null;
+    const normalizedDescription = description.trim() || null;
 
     try {
       if (isEdit && editingEvent) {
@@ -138,6 +172,10 @@ export function EventForm({
         const origLocal = toDateTimeLocalValue(editingEvent.dateTime);
         if (dateTime !== origLocal) payload.dateTime = toIsoWithOffset(dateTime);
         if (priceNum !== editingEvent.ticketPrice) payload.ticketPrice = priceNum;
+        if (normalizedImage !== (editingEvent.imageUrl ?? null)) payload.imageUrl = normalizedImage;
+        if (normalizedDescription !== (editingEvent.description ?? null)) {
+          payload.description = normalizedDescription;
+        }
 
         if (Object.keys(payload).length === 0) {
           setFormError('No changes detected.');
@@ -154,6 +192,8 @@ export function EventForm({
           dateTime: toIsoWithOffset(dateTime),
           ticketPrice: priceNum,
           totalSeats: Number(totalSeats),
+          imageUrl: normalizedImage,
+          description: normalizedDescription,
         });
       }
     } catch (err) {
@@ -161,11 +201,14 @@ export function EventForm({
     }
   };
 
+  const previewSrc = resolveImageUrl(imageUrl.trim());
+
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
       title={isEdit ? `Edit ${editingEvent?.name}` : 'Create New Event'}
+      maxWidthClass="max-w-xl"
     >
       {formError && (
         <div
@@ -176,7 +219,7 @@ export function EventForm({
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+      <form onSubmit={handleSubmit} className="max-h-[75vh] space-y-4 overflow-y-auto pr-1" noValidate>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Input
             label="Event code"
@@ -243,11 +286,60 @@ export function EventForm({
           )}
         </div>
 
+        <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+          <label className="block text-xs font-semibold text-slate-700">
+            Event poster photo
+          </label>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <label className="inline-flex cursor-pointer items-center justify-center rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-xs hover:bg-slate-50">
+              <span>{isUploading ? 'Uploading...' : 'Upload image'}</span>
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                disabled={isUploading}
+                onChange={handleImageFileChange}
+                className="sr-only"
+              />
+            </label>
+            <input
+              type="url"
+              aria-label="Or paste image URL"
+              placeholder="Or paste https://... image URL"
+              value={imageUrl}
+              onChange={(e) => setImageUrl(e.target.value)}
+              className="flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-rose-500 focus:outline-none"
+            />
+          </div>
+          {fieldErrors.imageUrl && (
+            <p className="text-xs font-medium text-red-600">{fieldErrors.imageUrl}</p>
+          )}
+          {previewSrc && (
+            <div className="relative mt-2 h-28 w-full overflow-hidden rounded-lg border border-slate-200">
+              <img src={previewSrc} alt="Event poster preview" className="h-full w-full object-cover" />
+            </div>
+          )}
+        </div>
+
+        <div className="space-y-1.5">
+          <label htmlFor="event-description" className="block text-xs font-semibold text-slate-700">
+            About the event (optional)
+          </label>
+          <textarea
+            id="event-description"
+            rows={3}
+            maxLength={2000}
+            placeholder="Share lineup, schedule, entry rules, or venue highlights..."
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            className="block w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-500/20"
+          />
+        </div>
+
         <div className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
-          <Button variant="secondary" onClick={onClose} disabled={isSubmitting}>
+          <Button variant="secondary" onClick={onClose} disabled={isSubmitting || isUploading}>
             Cancel
           </Button>
-          <Button type="submit" isLoading={isSubmitting}>
+          <Button type="submit" isLoading={isSubmitting} disabled={isUploading}>
             {isEdit ? 'Save changes' : 'Create event'}
           </Button>
         </div>

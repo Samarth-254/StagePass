@@ -15,10 +15,11 @@ const CATEGORY_BADGE_MAP: Record<EventCategory, BadgeVariant> = {
 
 interface EventCardProps {
   event: EventItem;
+  onSelect: (event: EventItem) => void;
   onBook: (event: EventItem) => void;
 }
 
-export function EventCard({ event, onBook }: EventCardProps) {
+export function EventCard({ event, onSelect, onBook }: EventCardProps) {
   const status = getEventStatus(event);
   const isDisabled = status === 'SOLD_OUT' || status === 'STARTED';
 
@@ -56,10 +57,18 @@ export function EventCard({ event, onBook }: EventCardProps) {
         : undefined;
 
   return (
-    <article className="group flex flex-col justify-between overflow-hidden rounded-2xl bg-white ring-1 ring-slate-200/90 shadow-xs transition-all duration-200 hover:-translate-y-1 hover:shadow-lg">
+    <article
+      onClick={() => onSelect(event)}
+      className="group flex cursor-pointer flex-col justify-between overflow-hidden rounded-2xl bg-white ring-1 ring-slate-200/90 shadow-xs transition-all duration-200 hover:-translate-y-1 hover:shadow-lg"
+    >
       <div>
         <div className="relative h-48 w-full overflow-hidden">
-          <EventArtwork category={event.category} className="h-full w-full" />
+          <EventArtwork
+            category={event.category}
+            imageUrl={event.imageUrl}
+            alt={event.name}
+            className="h-full w-full"
+          />
 
           {urgencyOverlay && <div className="absolute left-3 top-3">{urgencyOverlay}</div>}
 
@@ -98,7 +107,10 @@ export function EventCard({ event, onBook }: EventCardProps) {
           disabled={isDisabled}
           title={disabledReason}
           aria-label={disabledReason ? `Book (${disabledReason})` : `Book ${event.name}`}
-          onClick={() => onBook(event)}
+          onClick={(e) => {
+            e.stopPropagation();
+            onBook(event);
+          }}
         >
           {status === 'SOLD_OUT' ? 'Sold out' : status === 'STARTED' ? 'Started' : 'Book'}
         </Button>
