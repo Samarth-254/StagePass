@@ -5,6 +5,7 @@ import { Button } from '../ui/Button';
 export function Navbar() {
   const { user, isAuthenticated, logout } = useAuth();
   const navigate = useNavigate();
+  const isAdmin = user?.role === 'admin';
 
   const handleLogout = () => {
     logout();
@@ -18,13 +19,15 @@ export function Navbar() {
         : 'border-transparent text-slate-600 hover:text-slate-900'
     }`;
 
+  const homePath = !isAuthenticated ? '/login' : isAdmin ? '/admin' : '/events';
+
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200 bg-white">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <div className="flex items-center gap-8">
           <Link
-            to={isAuthenticated ? '/events' : '/login'}
-            className="flex items-center gap-2.5 rounded-lg text-lg font-extrabold tracking-tight text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500"
+            to={homePath}
+            className="flex items-center gap-2.5 rounded-lg text-lg font-extrabold tracking-tight text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
           >
             <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-rose-600 text-sm font-extrabold text-white shadow-xs">
               S
@@ -36,16 +39,19 @@ export function Navbar() {
 
           {isAuthenticated && (
             <nav aria-label="Main navigation" className="hidden items-center gap-6 sm:flex">
-              <NavLink to="/events" className={navLinkClass}>
-                Events
-              </NavLink>
-              <NavLink to="/bookings" className={navLinkClass}>
-                My Bookings
-              </NavLink>
-              {user?.role === 'admin' && (
+              {isAdmin ? (
                 <NavLink to="/admin" className={navLinkClass}>
-                  Admin
+                  Admin Console
                 </NavLink>
+              ) : (
+                <>
+                  <NavLink to="/events" className={navLinkClass}>
+                    Events
+                  </NavLink>
+                  <NavLink to="/bookings" className={navLinkClass}>
+                    My Bookings
+                  </NavLink>
+                </>
               )}
             </nav>
           )}
@@ -88,16 +94,19 @@ export function Navbar() {
           aria-label="Mobile navigation"
           className="flex items-center gap-5 border-t border-slate-100 px-4 sm:hidden"
         >
-          <NavLink to="/events" className={navLinkClass}>
-            Events
-          </NavLink>
-          <NavLink to="/bookings" className={navLinkClass}>
-            My Bookings
-          </NavLink>
-          {user?.role === 'admin' && (
+          {isAdmin ? (
             <NavLink to="/admin" className={navLinkClass}>
-              Admin
+              Admin Console
             </NavLink>
+          ) : (
+            <>
+              <NavLink to="/events" className={navLinkClass}>
+                Events
+              </NavLink>
+              <NavLink to="/bookings" className={navLinkClass}>
+                My Bookings
+              </NavLink>
+            </>
           )}
         </nav>
       )}

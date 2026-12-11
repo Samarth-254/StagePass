@@ -14,11 +14,11 @@ const loginSchema = z.object({
 });
 
 export function LoginPage() {
-  const { isAuthenticated, login } = useAuth();
+  const { isAuthenticated, user, login } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
-  const from = (location.state as { from?: { pathname?: string } } | null)?.from?.pathname || '/events';
+  const requestedFrom = (location.state as { from?: { pathname?: string } } | null)?.from?.pathname;
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -27,7 +27,8 @@ export function LoginPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   if (isAuthenticated) {
-    return <Navigate to={from} replace />;
+    const target = user?.role === 'admin' ? '/admin' : requestedFrom || '/events';
+    return <Navigate to={target} replace />;
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -51,7 +52,8 @@ export function LoginPage() {
       const res = await authApi.login(parsed.data);
       login(res.token, res.user);
       showToast(`Welcome back, ${res.user.name}!`, 'success');
-      navigate(from, { replace: true });
+      const target = res.user.role === 'admin' ? '/admin' : requestedFrom || '/events';
+      navigate(target, { replace: true });
     } catch (err) {
       if (err instanceof ApiClientError) {
         setServerError(err.message);

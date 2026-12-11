@@ -1,15 +1,16 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { bookingsApi } from '../api/bookingsApi';
+import { BookEventPayload, bookingsApi } from '../api/bookingsApi';
 
 export function useBookEvent() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ eventId, tickets }: { eventId: string; tickets: number }) =>
-      bookingsApi.book(eventId, tickets),
+    mutationFn: ({ eventId, ...payload }: { eventId: string } & BookEventPayload) =>
+      bookingsApi.book(eventId, payload),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['events'] });
       void queryClient.invalidateQueries({ queryKey: ['bookings'] });
+      void queryClient.invalidateQueries({ queryKey: ['admin'] });
     },
   });
 }

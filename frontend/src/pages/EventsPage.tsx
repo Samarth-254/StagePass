@@ -156,7 +156,13 @@ export function EventsPage() {
   const handleConfirmBooking = async (tickets: number, attendee: AttendeeDetails) => {
     if (!selectedEvent) return;
     try {
-      const res = await bookMutation.mutateAsync({ eventId: selectedEvent.id, tickets });
+      const res = await bookMutation.mutateAsync({
+        eventId: selectedEvent.id,
+        tickets,
+        attendeeName: attendee.name,
+        attendeeEmail: attendee.email,
+        attendeePhone: attendee.phone,
+      });
       setSelectedEvent(null);
       setConfirmedBooking({ booking: res.booking, attendee });
       setShowPoppers(true);

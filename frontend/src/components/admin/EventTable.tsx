@@ -1,6 +1,7 @@
 import { EventCategory, EventItem } from '../../types/event';
 import { CATEGORY_LABELS } from '../../utils/constants';
 import { formatLocalDateTime, formatPrice } from '../../utils/format';
+import { EventArtwork } from '../events/EventArtwork';
 import { Badge, BadgeVariant } from '../ui/Badge';
 import { Button } from '../ui/Button';
 
@@ -13,12 +14,19 @@ const CATEGORY_BADGE_MAP: Record<EventCategory, BadgeVariant> = {
 
 interface EventTableProps {
   events: EventItem[];
+  onViewAttendees: (event: EventItem) => void;
   onEdit: (event: EventItem) => void;
   onAddSeats: (event: EventItem) => void;
   onDelete: (event: EventItem) => void;
 }
 
-export function EventTable({ events, onEdit, onAddSeats, onDelete }: EventTableProps) {
+export function EventTable({
+  events,
+  onViewAttendees,
+  onEdit,
+  onAddSeats,
+  onDelete,
+}: EventTableProps) {
   return (
     <div className="overflow-x-auto rounded-2xl bg-white ring-1 ring-slate-200/90 shadow-xs">
       <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
@@ -41,10 +49,22 @@ export function EventTable({ events, onEdit, onAddSeats, onDelete }: EventTableP
             return (
               <tr key={event.id} className="transition-colors hover:bg-slate-50/80">
                 <td className="px-5 py-4">
-                  <p className="font-semibold text-slate-900">{event.name}</p>
-                  <p className="text-xs text-slate-500">
-                    {event.eventCode} &middot; {event.venue}
-                  </p>
+                  <div className="flex items-center gap-3">
+                    <div className="h-11 w-14 shrink-0 overflow-hidden rounded-lg ring-1 ring-slate-200">
+                      <EventArtwork
+                        category={event.category}
+                        imageUrl={event.imageUrl}
+                        alt={event.name}
+                        className="h-full w-full"
+                      />
+                    </div>
+                    <div>
+                      <p className="font-semibold text-slate-900">{event.name}</p>
+                      <p className="text-xs text-slate-500">
+                        {event.eventCode} &middot; {event.venue}
+                      </p>
+                    </div>
+                  </div>
                 </td>
                 <td className="px-5 py-4">
                   <Badge variant={CATEGORY_BADGE_MAP[event.category]}>
@@ -73,6 +93,9 @@ export function EventTable({ events, onEdit, onAddSeats, onDelete }: EventTableP
                 </td>
                 <td className="px-5 py-4 whitespace-nowrap text-right">
                   <div className="inline-flex items-center gap-2">
+                    <Button variant="secondary" size="sm" onClick={() => onViewAttendees(event)}>
+                      Attendees
+                    </Button>
                     <Button variant="secondary" size="sm" onClick={() => onEdit(event)}>
                       Edit
                     </Button>
