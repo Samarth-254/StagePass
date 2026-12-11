@@ -1,15 +1,10 @@
-import dotenv from 'dotenv';
-import path from 'path';
+import './loadEnv';
 import { createDb } from '../config/db';
 import { env } from '../config/env';
 import { EventModel } from '../models/event.model';
 import { UserModel } from '../models/user.model';
 import { SystemClock } from '../utils/clock';
 import { seedDemoEvents } from './seedDemo';
-
-dotenv.config();
-dotenv.config({ path: path.resolve(process.cwd(), '.env.test') });
-dotenv.config({ path: path.resolve(process.cwd(), '.env.test.local'), override: true });
 
 async function main(): Promise<void> {
   const demoEmail = env.DEMO_USER_EMAIL ?? 'demo@example.com';

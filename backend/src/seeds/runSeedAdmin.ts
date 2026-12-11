@@ -1,13 +1,8 @@
-import dotenv from 'dotenv';
-import path from 'path';
+import './loadEnv';
 import { createDb } from '../config/db';
 import { env } from '../config/env';
 import { UserModel } from '../models/user.model';
 import { seedAdmin } from './seedAdmin';
-
-dotenv.config();
-dotenv.config({ path: path.resolve(process.cwd(), '.env.test') });
-dotenv.config({ path: path.resolve(process.cwd(), '.env.test.local'), override: true });
 
 async function main(): Promise<void> {
   if (!env.ADMIN_NAME || !env.ADMIN_EMAIL || !env.ADMIN_PASSWORD) {
