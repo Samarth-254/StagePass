@@ -160,7 +160,7 @@ export function EventsPage() {
       setSelectedEvent(null);
       setConfirmedBooking({ booking: res.booking, attendee });
       setShowPoppers(true);
-      window.setTimeout(() => setShowPoppers(false), 3800);
+      window.setTimeout(() => setShowPoppers(false), 5000);
     } catch (err) {
       const message =
         err instanceof ApiClientError ? err.message : 'Booking failed. Please try again.';
