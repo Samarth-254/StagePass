@@ -15,7 +15,8 @@
     "format": "prettier --write \"src/**/*.ts\" \"tests/**/*.ts\"",
     "migrate:latest": "tsx ./node_modules/knex/bin/cli.js --knexfile knexfile.ts migrate:latest",
     "migrate:rollback": "tsx ./node_modules/knex/bin/cli.js --knexfile knexfile.ts migrate:rollback",
-    "seed:run": "tsx ./node_modules/knex/bin/cli.js --knexfile knexfile.ts seed:run"
+    "seed:run": "tsx ./node_modules/knex/bin/cli.js --knexfile knexfile.ts seed:run",
+    "seed:admin": "tsx src/seeds/runSeedAdmin.ts"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
