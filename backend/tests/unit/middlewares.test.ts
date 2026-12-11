@@ -65,14 +65,24 @@ describe('validate middleware', () => {
   });
 
   it('supports validating query and params', () => {
-    const middleware = validate(z.object({ page: z.coerce.number().int().min(1) }), 'query');
-    const req = { query: { page: '2' } } as unknown as Request;
-    const next = jest.fn() as NextFunction;
+    const queryMiddleware = validate(z.object({ page: z.coerce.number().int().min(1) }), 'query');
+    const queryReq = { query: { page: '2' } } as unknown as Request;
+    const queryNext = jest.fn() as NextFunction;
 
-    middleware(req, {} as Response, next);
+    queryMiddleware(queryReq, {} as Response, queryNext);
 
-    expect(req.query).toEqual({ page: 2 });
-    expect(next).toHaveBeenCalledWith();
+    expect(queryReq.query).toEqual({ page: 2 });
+    expect(queryNext).toHaveBeenCalledWith();
+
+    const paramsMiddleware = validate(z.object({ id: z.string().uuid() }), 'params');
+    const validUuid = '11111111-1111-4111-8111-111111111111';
+    const paramsReq = { params: { id: validUuid } } as unknown as Request;
+    const paramsNext = jest.fn() as NextFunction;
+
+    paramsMiddleware(paramsReq, {} as Response, paramsNext);
+
+    expect(paramsReq.params).toEqual({ id: validUuid });
+    expect(paramsNext).toHaveBeenCalledWith();
   });
 
   it('forwards a ValidationError with field details when validation fails', () => {

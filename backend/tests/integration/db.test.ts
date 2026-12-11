@@ -1,12 +1,12 @@
 import { checkDatabaseConnection, createDb } from '../../src/config/db';
 import { env } from '../../src/config/env';
+import { formatDbTarget, resetDb } from '../helpers/dbTestHelpers';
 
 describe('Database connectivity', () => {
   const db = createDb(env.DATABASE_URL);
-  let dbReachable = false;
 
-  beforeAll(async () => {
-    dbReachable = await checkDatabaseConnection(db);
+  beforeEach(async () => {
+    await resetDb(db);
   });
 
   afterAll(async () => {
@@ -14,14 +14,14 @@ describe('Database connectivity', () => {
   });
 
   it('connects to the test database and executes a health query', async () => {
-    if (!dbReachable) {
-      console.warn(
-        `[SKIP] Skipping DB connectivity test: PostgreSQL test database is unreachable (${env.DATABASE_URL}).`,
+    const isHealthy = await checkDatabaseConnection(db);
+    if (!isHealthy) {
+      const target = formatDbTarget(env.DATABASE_URL);
+      throw new Error(
+        `Test database unreachable (${target}), check DATABASE_URL in backend/.env.test.local`,
       );
-      return;
     }
 
-    const isHealthy = await checkDatabaseConnection(db);
     expect(isHealthy).toBe(true);
   });
 });
