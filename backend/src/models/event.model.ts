@@ -101,6 +101,19 @@ export interface EventRepository {
     now: Date,
     trx?: TransactionContext,
   ): Promise<EventRecord | null>;
+  decrementSeatsIfAvailable(
+    id: string,
+    tickets: number,
+    now: Date,
+    trx?: TransactionContext,
+  ): Promise<EventRecord | null>;
+  findByIdForUpdate(id: string, trx?: TransactionContext): Promise<EventRecord | null>;
+  incrementSeatsAvailable(
+    id: string,
+    tickets: number,
+    now: Date,
+    trx?: TransactionContext,
+  ): Promise<EventRecord | null>;
 }
 
 interface EventRow {
@@ -287,6 +300,54 @@ export class EventModel implements EventRepository {
        WHERE id = ? AND deleted_at IS NULL
        RETURNING *`,
       [seats, seats, now, id],
+    );
+
+    const row = result.rows[0];
+    return row ? mapRow(row) : null;
+  }
+
+  async decrementSeatsIfAvailable(
+    id: string,
+    tickets: number,
+    now: Date,
+    trx?: TransactionContext,
+  ): Promise<EventRecord | null> {
+    const conn = trx ?? this.db;
+    const result = await conn.raw<{ rows: EventRow[] }>(
+      `UPDATE events
+       SET seats_available = seats_available - ?,
+           updated_at = ?
+       WHERE id = ?
+         AND deleted_at IS NULL
+         AND date_time > ?
+         AND seats_available >= ?
+       RETURNING *`,
+      [tickets, now, id, now, tickets],
+    );
+
+    const row = result.rows[0];
+    return row ? mapRow(row) : null;
+  }
+
+  async findByIdForUpdate(id: string, trx?: TransactionContext): Promise<EventRecord | null> {
+    const row = await this.query(trx).where({ id }).forUpdate().first();
+    return row ? mapRow(row) : null;
+  }
+
+  async incrementSeatsAvailable(
+    id: string,
+    tickets: number,
+    now: Date,
+    trx?: TransactionContext,
+  ): Promise<EventRecord | null> {
+    const conn = trx ?? this.db;
+    const result = await conn.raw<{ rows: EventRow[] }>(
+      `UPDATE events
+       SET seats_available = seats_available + ?,
+           updated_at = ?
+       WHERE id = ?
+       RETURNING *`,
+      [tickets, now, id],
     );
 
     const row = result.rows[0];

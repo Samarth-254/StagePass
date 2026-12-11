@@ -1,14 +1,193 @@
 import { Knex } from 'knex';
+import { centsToDbString, toCents } from '../utils/money';
 import { TransactionContext } from '../utils/transaction';
+
+export type BookingStatus = 'confirmed' | 'cancelled';
+
+export interface BookingRecord {
+  id: string;
+  userId: string;
+  eventId: string;
+  tickets: number;
+  totalPriceCents: number;
+  status: BookingStatus;
+  bookedAt: Date;
+  cancelledAt: Date | null;
+}
+
+export interface BookingEventSummary {
+  id: string;
+  name: string;
+  eventCode: string;
+  venue: string;
+  dateTime: Date;
+}
+
+export interface BookingWithEventRecord extends BookingRecord {
+  event: BookingEventSummary;
+}
+
+export interface CreateBookingModelInput {
+  userId: string;
+  eventId: string;
+  tickets: number;
+  totalPriceCents: number;
+  now: Date;
+}
+
+export interface BookingRepository {
+  create(data: CreateBookingModelInput, trx?: TransactionContext): Promise<BookingRecord>;
+  findByUserId(
+    userId: string,
+    page: number,
+    limit: number,
+  ): Promise<{ items: BookingWithEventRecord[]; total: number }>;
+  findByIdForUserForUpdate(
+    id: string,
+    userId: string,
+    trx?: TransactionContext,
+  ): Promise<BookingRecord | null>;
+  markCancelledIfConfirmed(
+    id: string,
+    now: Date,
+    trx?: TransactionContext,
+  ): Promise<BookingRecord | null>;
+  cancelConfirmedByEventId(
+    eventId: string,
+    now: Date,
+    trx?: TransactionContext,
+  ): Promise<number>;
+}
+
+interface BookingRow {
+  id: string;
+  user_id: string;
+  event_id: string;
+  tickets: number;
+  total_price: string;
+  status: BookingStatus;
+  booked_at: Date;
+  cancelled_at: Date | null;
+}
+
+interface BookingWithEventRow extends BookingRow {
+  event_name: string;
+  event_code: string;
+  event_venue: string;
+  event_date_time: Date;
+}
+
+function mapRow(row: BookingRow): BookingRecord {
+  return {
+    id: row.id,
+    userId: row.user_id,
+    eventId: row.event_id,
+    tickets: Number(row.tickets),
+    totalPriceCents: toCents(row.total_price),
+    status: row.status,
+    bookedAt: new Date(row.booked_at),
+    cancelledAt: row.cancelled_at ? new Date(row.cancelled_at) : null,
+  };
+}
 
 /**
  * Knex-backed data access model for the bookings table.
  */
-export class BookingModel {
+export class BookingModel implements BookingRepository {
   constructor(private readonly db: Knex) {}
 
   private query(trx?: TransactionContext) {
-    return trx ? trx('bookings') : this.db('bookings');
+    return trx ? trx<BookingRow>('bookings') : this.db<BookingRow>('bookings');
+  }
+
+  async create(data: CreateBookingModelInput, trx?: TransactionContext): Promise<BookingRecord> {
+    const [row] = await this.query(trx)
+      .insert({
+        user_id: data.userId,
+        event_id: data.eventId,
+        tickets: data.tickets,
+        total_price: centsToDbString(data.totalPriceCents),
+        status: 'confirmed',
+        booked_at: data.now,
+      })
+      .returning('*');
+
+    return mapRow(row);
+  }
+
+  async findByUserId(
+    userId: string,
+    page: number,
+    limit: number,
+  ): Promise<{ items: BookingWithEventRecord[]; total: number }> {
+    const countResult = await this.db('bookings')
+      .where({ user_id: userId })
+      .count<{ count: string }[]>('* as count');
+    const total = Number(countResult[0]?.count ?? 0);
+
+    const offset = (page - 1) * limit;
+    const rows = (await this.db('bookings as b')
+      .join('events as e', 'b.event_id', 'e.id')
+      .where('b.user_id', userId)
+      .select(
+        'b.id',
+        'b.user_id',
+        'b.event_id',
+        'b.tickets',
+        'b.total_price',
+        'b.status',
+        'b.booked_at',
+        'b.cancelled_at',
+        'e.name as event_name',
+        'e.event_code as event_code',
+        'e.venue as event_venue',
+        'e.date_time as event_date_time',
+      )
+      .orderBy([
+        { column: 'b.booked_at', order: 'desc' },
+        { column: 'b.id', order: 'desc' },
+      ])
+      .limit(limit)
+      .offset(offset)) as BookingWithEventRow[];
+
+    return {
+      items: rows.map((row) => ({
+        ...mapRow(row),
+        event: {
+          id: row.event_id,
+          name: row.event_name,
+          eventCode: row.event_code,
+          venue: row.event_venue,
+          dateTime: new Date(row.event_date_time),
+        },
+      })),
+      total,
+    };
+  }
+
+  async findByIdForUserForUpdate(
+    id: string,
+    userId: string,
+    trx?: TransactionContext,
+  ): Promise<BookingRecord | null> {
+    const row = await this.query(trx).where({ id, user_id: userId }).forUpdate().first();
+    return row ? mapRow(row) : null;
+  }
+
+  async markCancelledIfConfirmed(
+    id: string,
+    now: Date,
+    trx?: TransactionContext,
+  ): Promise<BookingRecord | null> {
+    const [row] = await this.query(trx)
+      .where({ id, status: 'confirmed' })
+      .update({
+        status: 'cancelled',
+        cancelled_at: now,
+      })
+      .returning('*');
+
+    return row ? mapRow(row) : null;
   }
 
   async cancelConfirmedByEventId(
