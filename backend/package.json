@@ -16,7 +16,8 @@
     "migrate:latest": "tsx ./node_modules/knex/bin/cli.js --knexfile knexfile.ts migrate:latest",
     "migrate:rollback": "tsx ./node_modules/knex/bin/cli.js --knexfile knexfile.ts migrate:rollback",
     "seed:run": "tsx ./node_modules/knex/bin/cli.js --knexfile knexfile.ts seed:run",
-    "seed:admin": "tsx src/seeds/runSeedAdmin.ts"
+    "seed:admin": "tsx src/seeds/runSeedAdmin.ts",
+    "seed:demo": "tsx src/seeds/runSeedDemo.ts"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
