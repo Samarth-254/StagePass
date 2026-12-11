@@ -1,6 +1,5 @@
-import type { Config } from 'jest';
-
-const sharedConfig: Partial<Config> = {
+/** @type {import('jest').Config} */
+const sharedConfig = {
   preset: 'ts-jest',
   testEnvironment: 'node',
   moduleFileExtensions: ['ts', 'js', 'json'],
@@ -10,12 +9,8 @@ const sharedConfig: Partial<Config> = {
   clearMocks: true,
 };
 
-const config: Config = {
-  collectCoverageFrom: [
-    'src/**/*.ts',
-    '!src/server.ts',
-    '!src/**/index.ts',
-  ],
+module.exports = {
+  collectCoverageFrom: ['src/**/*.ts', '!src/server.ts', '!src/**/index.ts'],
   coverageDirectory: 'coverage',
   coverageReporters: ['text', 'lcov', 'html'],
   projects: [
@@ -31,5 +26,3 @@ const config: Config = {
     },
   ],
 };
-
-export default config;
