@@ -3,8 +3,8 @@ import path from 'path';
 import type { Knex } from 'knex';
 
 dotenv.config();
-dotenv.config({ path: path.resolve(__dirname, '.env.test') });
-dotenv.config({ path: path.resolve(__dirname, '.env.test.local'), override: true });
+dotenv.config({ path: path.resolve(process.cwd(), '.env.test') });
+dotenv.config({ path: path.resolve(process.cwd(), '.env.test.local'), override: true });
 
 function buildConnection(url: string | undefined): Knex.PgConnectionConfig | string | undefined {
   if (!url) return undefined;
