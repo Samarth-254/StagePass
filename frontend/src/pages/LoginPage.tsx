@@ -64,64 +64,91 @@ export function LoginPage() {
   };
 
   return (
-    <div className="relative flex min-h-[calc(100vh-4rem)] items-center justify-center overflow-hidden px-4 py-12">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-32 left-1/2 h-96 w-[38rem] -translate-x-1/2 rounded-full bg-gradient-to-r from-violet-600/25 via-fuchsia-500/20 to-rose-500/25 blur-3xl"
-      />
-
-      <div className="relative w-full max-w-md rounded-3xl border border-white/10 bg-[#13131A]/90 p-8 shadow-2xl shadow-black/60 backdrop-blur-xl">
-        <div className="mb-7">
-          <p className="text-xs font-semibold uppercase tracking-widest text-fuchsia-400">
-            Live Experiences Await
+    <div className="grid min-h-[calc(100vh-4rem)] lg:grid-cols-2">
+      <div className="flex items-center justify-center bg-white px-6 py-12 sm:px-12">
+        <div className="w-full max-w-md">
+          <p className="text-xs font-bold uppercase tracking-widest text-rose-600">
+            Welcome back
           </p>
-          <h1 className="mt-2 font-display text-2xl font-extrabold tracking-tight text-white">
+          <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-slate-900">
             Sign in to StagePass
           </h1>
-          <p className="mt-1.5 text-sm text-zinc-400">
-            Book concerts, conferences, sports clashes, and theatre nights.
+          <p className="mt-2 text-sm text-slate-500">
+            Discover concerts, comedy, sports, and theatre across India.
+          </p>
+
+          {serverError && (
+            <div
+              role="alert"
+              className="mt-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700"
+            >
+              {serverError}
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} className="mt-7 space-y-4" noValidate>
+            <Input
+              label="Email address"
+              type="email"
+              autoComplete="email"
+              placeholder="you@example.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              error={fieldErrors.email}
+            />
+            <Input
+              label="Password"
+              type="password"
+              autoComplete="current-password"
+              placeholder="••••••••"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              error={fieldErrors.password}
+            />
+            <Button type="submit" isLoading={isSubmitting} className="mt-2 w-full">
+              Sign in
+            </Button>
+          </form>
+
+          <p className="mt-6 text-center text-sm text-slate-600">
+            New to StagePass?{' '}
+            <Link to="/register" className="font-semibold text-rose-600 hover:text-rose-500">
+              Create an account
+            </Link>
           </p>
         </div>
+      </div>
 
-        {serverError && (
-          <div
-            role="alert"
-            className="mb-5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm font-medium text-rose-200"
-          >
-            {serverError}
+      <div className="hidden flex-col justify-between bg-gradient-to-br from-rose-600 via-rose-500 to-amber-500 p-12 text-white lg:flex">
+        <div className="inline-flex w-fit items-center gap-2 rounded-full bg-white/15 px-3.5 py-1 text-xs font-semibold backdrop-blur-xs">
+          Live Experiences &middot; Instant Confirmation
+        </div>
+
+        <div className="max-w-md space-y-6">
+          <h2 className="font-display text-4xl font-extrabold leading-tight">
+            Your front-row pass to every unforgettable night.
+          </h2>
+          <p className="text-base text-rose-50">
+            Real-time seat availability, transparent pricing in INR, and instant ticket passes you
+            can manage anytime.
+          </p>
+          <div className="grid grid-cols-3 gap-4 border-t border-white/20 pt-6">
+            <div>
+              <p className="font-display text-2xl font-extrabold">100%</p>
+              <p className="text-xs text-rose-100">Verified seats</p>
+            </div>
+            <div>
+              <p className="font-display text-2xl font-extrabold">Instant</p>
+              <p className="text-xs text-rose-100">Digital pass</p>
+            </div>
+            <div>
+              <p className="font-display text-2xl font-extrabold">Easy</p>
+              <p className="text-xs text-rose-100">1-click cancel</p>
+            </div>
           </div>
-        )}
+        </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-          <Input
-            label="Email address"
-            type="email"
-            autoComplete="email"
-            placeholder="you@example.com"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            error={fieldErrors.email}
-          />
-          <Input
-            label="Password"
-            type="password"
-            autoComplete="current-password"
-            placeholder="••••••••"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            error={fieldErrors.password}
-          />
-          <Button type="submit" isLoading={isSubmitting} className="mt-2 w-full">
-            Sign in
-          </Button>
-        </form>
-
-        <p className="mt-6 text-center text-sm text-zinc-400">
-          Don&apos;t have an account?{' '}
-          <Link to="/register" className="font-semibold text-fuchsia-400 hover:text-fuchsia-300">
-            Create one
-          </Link>
-        </p>
+        <p className="text-xs text-rose-100/80">StagePass Ticketing Platform</p>
       </div>
     </div>
   );

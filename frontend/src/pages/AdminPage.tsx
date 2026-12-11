@@ -70,31 +70,62 @@ export function AdminPage() {
 
   const events = eventsQuery.data?.data ?? [];
   const pagination = eventsQuery.data?.pagination;
+  const totalSeatsOnPage = events.reduce((acc, ev) => acc + ev.totalSeats, 0);
+  const totalAvailableOnPage = events.reduce((acc, ev) => acc + ev.seatsAvailable, 0);
 
   return (
     <PageContainer>
       <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-fuchsia-400">
+          <p className="text-xs font-bold uppercase tracking-widest text-rose-600">
             Organizer Console
           </p>
-          <h1 className="mt-1 font-display text-3xl font-extrabold tracking-tight text-white">
+          <h1 className="mt-1 font-display text-3xl font-extrabold tracking-tight text-slate-900">
             Manage Events
           </h1>
-          <p className="mt-1 text-sm text-zinc-400">
+          <p className="mt-1 text-sm text-slate-500">
             Create upcoming shows, update event details, expand seat capacity, or remove events.
           </p>
         </div>
         <Button onClick={handleOpenCreate}>+ New event</Button>
       </div>
 
+      {!eventsQuery.isLoading && !eventsQuery.isError && events.length > 0 && (
+        <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div className="rounded-2xl bg-white p-5 ring-1 ring-slate-200/90 shadow-xs">
+            <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+              Upcoming Events
+            </p>
+            <p className="mt-1 font-display text-2xl font-extrabold text-slate-900">
+              {pagination?.total ?? events.length}
+            </p>
+          </div>
+          <div className="rounded-2xl bg-white p-5 ring-1 ring-slate-200/90 shadow-xs">
+            <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+              Page Capacity
+            </p>
+            <p className="mt-1 font-display text-2xl font-extrabold text-slate-900">
+              {totalSeatsOnPage.toLocaleString()}
+            </p>
+          </div>
+          <div className="rounded-2xl bg-white p-5 ring-1 ring-slate-200/90 shadow-xs">
+            <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+              Seats Available
+            </p>
+            <p className="mt-1 font-display text-2xl font-extrabold text-emerald-600">
+              {totalAvailableOnPage.toLocaleString()}
+            </p>
+          </div>
+        </div>
+      )}
+
       {eventsQuery.isLoading ? (
         <div className="flex justify-center py-20">
-          <Spinner size="lg" className="text-fuchsia-400" />
+          <Spinner size="lg" className="text-rose-600" />
         </div>
       ) : eventsQuery.isError ? (
-        <div className="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-8 text-center">
-          <p className="text-sm font-semibold text-rose-200">
+        <div className="rounded-2xl border border-red-200 bg-red-50 p-8 text-center">
+          <p className="text-sm font-semibold text-red-700">
             {eventsQuery.error instanceof ApiClientError
               ? eventsQuery.error.message
               : 'Failed to load events.'}

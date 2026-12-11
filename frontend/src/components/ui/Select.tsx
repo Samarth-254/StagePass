@@ -18,28 +18,28 @@ export function Select({ label, options, error, id, className = '', ...props }: 
 
   return (
     <div className="space-y-1.5">
-      <label htmlFor={selectId} className="block text-xs font-semibold uppercase tracking-wider text-zinc-400">
+      <label htmlFor={selectId} className="block text-xs font-semibold text-slate-700">
         {label}
       </label>
       <select
         id={selectId}
         aria-invalid={Boolean(error)}
         aria-describedby={error ? errorId : undefined}
-        className={`block w-full rounded-xl border bg-zinc-900/90 px-3.5 py-2.5 text-sm text-zinc-100 transition-colors focus:outline-none focus:ring-2 focus:ring-offset-0 ${
+        className={`block w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-xs transition-colors focus:outline-none focus:ring-2 focus:ring-offset-0 ${
           error
-            ? 'border-rose-500/70 focus:border-rose-500 focus:ring-rose-500/25'
-            : 'border-white/10 focus:border-fuchsia-500 focus:ring-fuchsia-500/25'
+            ? 'border-red-400 focus:border-red-500 focus:ring-red-500/20'
+            : 'border-slate-200 focus:border-rose-500 focus:ring-rose-500/20'
         } ${className}`}
         {...props}
       >
         {options.map((opt) => (
-          <option key={opt.value} value={opt.value} className="bg-zinc-900 text-zinc-100">
+          <option key={opt.value} value={opt.value}>
             {opt.label}
           </option>
         ))}
       </select>
       {error && (
-        <p id={errorId} className="text-xs font-medium text-rose-400">
+        <p id={errorId} className="text-xs font-medium text-red-600">
           {error}
         </p>
       )}

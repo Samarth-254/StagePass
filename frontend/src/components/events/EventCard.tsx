@@ -7,7 +7,7 @@ import { Button } from '../ui/Button';
 import { EventArtwork } from './EventArtwork';
 
 const CATEGORY_BADGE_MAP: Record<EventCategory, BadgeVariant> = {
-  concert: 'violet',
+  concert: 'rose',
   conference: 'sky',
   sports: 'emerald',
   theatre: 'amber',
@@ -22,22 +22,30 @@ export function EventCard({ event, onBook }: EventCardProps) {
   const status = getEventStatus(event);
   const isDisabled = status === 'SOLD_OUT' || status === 'STARTED';
 
-  const statusBadge = (() => {
-    switch (status) {
-      case 'STARTED':
-        return <Badge variant="slate">Started</Badge>;
-      case 'SOLD_OUT':
-        return <Badge variant="rose">Sold out</Badge>;
-      case 'LOW':
-        return (
-          <Badge variant="amber">
-            <span className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse" />
-            Only {event.seatsAvailable} left
-          </Badge>
-        );
-      default:
-        return <Badge variant="emerald">{event.seatsAvailable} left</Badge>;
+  const urgencyOverlay = (() => {
+    if (status === 'SOLD_OUT') {
+      return (
+        <span className="rounded-full bg-slate-900/90 px-2.5 py-0.5 text-[11px] font-bold text-white">
+          Sold out
+        </span>
+      );
     }
+    if (status === 'STARTED') {
+      return (
+        <span className="rounded-full bg-slate-800/90 px-2.5 py-0.5 text-[11px] font-bold text-slate-200">
+          Started
+        </span>
+      );
+    }
+    if (status === 'LOW') {
+      return (
+        <span className="inline-flex items-center gap-1 rounded-full bg-amber-400 px-2.5 py-0.5 text-[11px] font-bold text-slate-950 shadow-xs">
+          <span className="h-1.5 w-1.5 rounded-full bg-red-600 animate-pulse" />
+          Only {event.seatsAvailable} left
+        </span>
+      );
+    }
+    return null;
   })();
 
   const disabledReason =
@@ -48,50 +56,41 @@ export function EventCard({ event, onBook }: EventCardProps) {
         : undefined;
 
   return (
-    <article className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-white/10 bg-[#13131A] shadow-lg shadow-black/40 transition-all duration-200 hover:-translate-y-1 hover:border-white/25 hover:shadow-2xl hover:shadow-fuchsia-950/30">
+    <article className="group flex flex-col justify-between overflow-hidden rounded-2xl bg-white ring-1 ring-slate-200/90 shadow-xs transition-all duration-200 hover:-translate-y-1 hover:shadow-lg">
       <div>
-        <div className="relative h-44 w-full">
+        <div className="relative h-48 w-full overflow-hidden">
           <EventArtwork category={event.category} className="h-full w-full" />
 
-          <div className="absolute inset-x-4 top-4 flex items-center justify-between gap-2">
+          {urgencyOverlay && <div className="absolute left-3 top-3">{urgencyOverlay}</div>}
+
+          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/90 via-slate-950/60 to-transparent px-3.5 pt-6 pb-2.5 text-white">
+            <p className="text-xs font-semibold tracking-wide">
+              {formatLocalDateTime(event.dateTime)}
+            </p>
+          </div>
+        </div>
+
+        <div className="px-4 pt-3.5 pb-3">
+          <div className="flex items-center justify-between gap-2">
             <Badge variant={CATEGORY_BADGE_MAP[event.category]}>
               {CATEGORY_LABELS[event.category]}
             </Badge>
-            {statusBadge}
-          </div>
-
-          <div className="absolute bottom-3 left-4">
-            <span className="rounded-md bg-black/50 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-300 backdrop-blur-sm ring-1 ring-white/10">
-              {event.eventCode}
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              {event.seatsAvailable} left
             </span>
           </div>
-        </div>
 
-        <div className="px-5 pt-3 pb-4">
-          <h3 className="font-display text-lg font-bold tracking-tight text-white transition-colors group-hover:text-fuchsia-300">
+          <h3 className="mt-2 font-display text-base font-bold leading-snug text-slate-900 transition-colors group-hover:text-rose-600">
             {event.name}
           </h3>
-
-          <dl className="mt-3 space-y-1.5 text-xs text-zinc-400">
-            <div className="flex items-center gap-2">
-              <dt className="sr-only">Date and time</dt>
-              <dd className="font-medium text-zinc-200">{formatLocalDateTime(event.dateTime)}</dd>
-            </div>
-            <div className="flex items-center gap-2">
-              <dt className="sr-only">Venue</dt>
-              <dd className="truncate">{event.venue}</dd>
-            </div>
-          </dl>
+          <p className="mt-1 truncate text-xs font-medium text-slate-500">{event.venue}</p>
         </div>
       </div>
 
-      <div className="flex items-center justify-between border-t border-white/10 bg-white/[0.02] px-5 py-4">
-        <div>
-          <p className="text-[11px] uppercase tracking-wider text-zinc-500">From</p>
-          <p className="font-display text-lg font-extrabold text-white">
-            {formatPrice(event.ticketPrice)}
-          </p>
-        </div>
+      <div className="flex items-center justify-between border-t border-slate-100 px-4 py-3">
+        <p className="font-display text-base font-extrabold text-slate-900">
+          {formatPrice(event.ticketPrice)}
+        </p>
 
         <Button
           variant="primary"

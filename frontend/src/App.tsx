@@ -25,7 +25,7 @@ function AppShell() {
 
   return (
     <AuthProvider onSessionExpired={handleSessionExpired}>
-      <div className="min-h-screen bg-zinc-950 text-zinc-100">
+      <div className="min-h-screen bg-[#F5F6F8] text-slate-900">
         <Navbar />
         <AppRoutes />
       </div>

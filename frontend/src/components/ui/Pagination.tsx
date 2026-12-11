@@ -14,11 +14,11 @@ export function Pagination({ page, totalPages, onPageChange }: PaginationProps) 
   return (
     <nav
       aria-label="Pagination"
-      className="mt-10 flex items-center justify-between border-t border-white/10 pt-6"
+      className="mt-10 flex items-center justify-between border-t border-slate-200 pt-6"
     >
-      <p className="text-sm text-zinc-400">
-        Page <span className="font-semibold text-white">{page}</span> of{' '}
-        <span className="font-semibold text-white">{totalPages}</span>
+      <p className="text-sm text-slate-600">
+        Page <span className="font-semibold text-slate-900">{page}</span> of{' '}
+        <span className="font-semibold text-slate-900">{totalPages}</span>
       </p>
       <div className="flex items-center gap-2">
         <Button

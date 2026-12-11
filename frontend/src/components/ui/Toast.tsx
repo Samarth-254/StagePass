@@ -15,9 +15,9 @@ interface ToastContextValue {
 const ToastContext = createContext<ToastContextValue | null>(null);
 
 const TYPE_CLASSES: Record<ToastType, string> = {
-  success: 'border-emerald-500/30 bg-emerald-950/90 text-emerald-100',
-  error: 'border-rose-500/30 bg-rose-950/90 text-rose-100',
-  info: 'border-violet-500/30 bg-zinc-900/95 text-zinc-100',
+  success: 'border-emerald-200 bg-emerald-50 text-emerald-900',
+  error: 'border-red-200 bg-red-50 text-red-900',
+  info: 'border-slate-200 bg-white text-slate-900',
 };
 
 let nextToastId = 1;
@@ -52,14 +52,14 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           <div
             key={toast.id}
             role="status"
-            className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm font-medium shadow-2xl backdrop-blur-md ${TYPE_CLASSES[toast.type]}`}
+            className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm font-medium shadow-lg ${TYPE_CLASSES[toast.type]}`}
           >
             <span>{toast.message}</span>
             <button
               type="button"
               aria-label="Dismiss notification"
               onClick={() => dismiss(toast.id)}
-              className="rounded p-0.5 opacity-70 hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-fuchsia-500"
+              className="rounded p-0.5 opacity-60 hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-rose-500"
             >
               &times;
             </button>

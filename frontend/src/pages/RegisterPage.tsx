@@ -74,73 +74,85 @@ export function RegisterPage() {
   };
 
   return (
-    <div className="relative flex min-h-[calc(100vh-4rem)] items-center justify-center overflow-hidden px-4 py-12">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-32 left-1/2 h-96 w-[38rem] -translate-x-1/2 rounded-full bg-gradient-to-r from-rose-500/20 via-fuchsia-500/20 to-violet-600/25 blur-3xl"
-      />
-
-      <div className="relative w-full max-w-md rounded-3xl border border-white/10 bg-[#13131A]/90 p-8 shadow-2xl shadow-black/60 backdrop-blur-xl">
-        <div className="mb-7">
-          <p className="text-xs font-semibold uppercase tracking-widest text-fuchsia-400">
-            Join StagePass
+    <div className="grid min-h-[calc(100vh-4rem)] lg:grid-cols-2">
+      <div className="flex items-center justify-center bg-white px-6 py-12 sm:px-12">
+        <div className="w-full max-w-md">
+          <p className="text-xs font-bold uppercase tracking-widest text-rose-600">
+            Get started
           </p>
-          <h1 className="mt-2 font-display text-2xl font-extrabold tracking-tight text-white">
+          <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-slate-900">
             Create your account
           </h1>
-          <p className="mt-1.5 text-sm text-zinc-400">
-            Grab front-row seats to India&apos;s best live shows and events.
+          <p className="mt-2 text-sm text-slate-500">
+            Book concerts, tech summits, sports matches, and theatre plays in seconds.
+          </p>
+
+          {serverError && (
+            <div
+              role="alert"
+              className="mt-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700"
+            >
+              {serverError}
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} className="mt-7 space-y-4" noValidate>
+            <Input
+              label="Full name"
+              type="text"
+              autoComplete="name"
+              placeholder="Aarav Sharma"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              error={fieldErrors.name}
+            />
+            <Input
+              label="Email address"
+              type="email"
+              autoComplete="email"
+              placeholder="you@example.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              error={fieldErrors.email}
+            />
+            <Input
+              label="Password"
+              type="password"
+              autoComplete="new-password"
+              placeholder="At least 8 characters"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              error={fieldErrors.password}
+            />
+            <Button type="submit" isLoading={isSubmitting} className="mt-2 w-full">
+              Create account
+            </Button>
+          </form>
+
+          <p className="mt-6 text-center text-sm text-slate-600">
+            Already have an account?{' '}
+            <Link to="/login" className="font-semibold text-rose-600 hover:text-rose-500">
+              Sign in
+            </Link>
+          </p>
+        </div>
+      </div>
+
+      <div className="hidden flex-col justify-between bg-gradient-to-br from-amber-500 via-rose-500 to-rose-600 p-12 text-white lg:flex">
+        <div className="inline-flex w-fit items-center gap-2 rounded-full bg-white/15 px-3.5 py-1 text-xs font-semibold backdrop-blur-xs">
+          Mumbai &middot; Bengaluru &middot; Delhi &middot; Hyderabad
+        </div>
+
+        <div className="max-w-md space-y-5">
+          <h2 className="font-display text-4xl font-extrabold leading-tight">
+            From indie gigs to stadium finals — all in one place.
+          </h2>
+          <p className="text-base text-rose-50">
+            Create your free account to lock in seats before shows sell out.
           </p>
         </div>
 
-        {serverError && (
-          <div
-            role="alert"
-            className="mb-5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm font-medium text-rose-200"
-          >
-            {serverError}
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-          <Input
-            label="Full name"
-            type="text"
-            autoComplete="name"
-            placeholder="Aarav Sharma"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            error={fieldErrors.name}
-          />
-          <Input
-            label="Email address"
-            type="email"
-            autoComplete="email"
-            placeholder="you@example.com"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            error={fieldErrors.email}
-          />
-          <Input
-            label="Password"
-            type="password"
-            autoComplete="new-password"
-            placeholder="At least 8 characters"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            error={fieldErrors.password}
-          />
-          <Button type="submit" isLoading={isSubmitting} className="mt-2 w-full">
-            Create account
-          </Button>
-        </form>
-
-        <p className="mt-6 text-center text-sm text-zinc-400">
-          Already have an account?{' '}
-          <Link to="/login" className="font-semibold text-fuchsia-400 hover:text-fuchsia-300">
-            Sign in
-          </Link>
-        </p>
+        <p className="text-xs text-rose-100/80">StagePass Ticketing Platform</p>
       </div>
     </div>
   );

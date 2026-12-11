@@ -2,27 +2,27 @@ import { EventCategory } from '../../types/event';
 
 const CATEGORY_POSTER_STYLES: Record<
   EventCategory,
-  { gradient: string; glow: string; motif: string }
+  { gradient: string; accent: string; label: string }
 > = {
   concert: {
-    gradient: 'from-violet-900 via-fuchsia-900/90 to-rose-900',
-    glow: 'bg-fuchsia-500/30',
-    motif: '♫',
+    gradient: 'from-rose-600 via-red-500 to-orange-500',
+    accent: 'bg-amber-300/30',
+    label: 'LIVE MUSIC',
   },
   conference: {
-    gradient: 'from-indigo-950 via-blue-900/90 to-cyan-900',
-    glow: 'bg-cyan-400/25',
-    motif: '◈',
+    gradient: 'from-sky-600 via-blue-600 to-cyan-600',
+    accent: 'bg-cyan-200/30',
+    label: 'SUMMIT',
   },
   sports: {
-    gradient: 'from-emerald-950 via-teal-900/90 to-lime-900/80',
-    glow: 'bg-emerald-400/25',
-    motif: '⚡',
+    gradient: 'from-emerald-600 via-teal-600 to-green-700',
+    accent: 'bg-lime-300/30',
+    label: 'MATCH DAY',
   },
   theatre: {
-    gradient: 'from-rose-950 via-amber-900/85 to-orange-950',
-    glow: 'bg-amber-400/25',
-    motif: '🎭',
+    gradient: 'from-amber-600 via-orange-600 to-rose-700',
+    accent: 'bg-yellow-200/30',
+    label: 'STAGE',
   },
 };
 
@@ -40,40 +40,32 @@ export function EventArtwork({ category, className = '' }: EventArtworkProps) {
       className={`relative overflow-hidden bg-gradient-to-br ${style.gradient} ${className}`}
     >
       <div
-        className={`absolute -right-8 -top-8 h-36 w-36 rounded-full ${style.glow} blur-2xl transition-transform duration-500 group-hover:scale-125`}
+        className={`absolute -right-8 -top-8 h-32 w-32 rounded-full ${style.accent} blur-2xl transition-transform duration-500 group-hover:scale-125`}
       />
       <div
-        className={`absolute -bottom-10 -left-6 h-32 w-32 rounded-full ${style.glow} blur-2xl`}
+        className={`absolute -bottom-8 -left-6 h-28 w-28 rounded-full ${style.accent} blur-2xl`}
       />
 
       <svg
-        className="absolute inset-0 h-full w-full opacity-20"
+        className="absolute inset-0 h-full w-full opacity-15"
         xmlns="http://www.w3.org/2000/svg"
       >
         <defs>
           <pattern
-            id={`grid-${category}`}
-            width="28"
-            height="28"
+            id={`dots-${category}`}
+            width="20"
+            height="20"
             patternUnits="userSpaceOnUse"
           >
-            <path
-              d="M 28 0 L 0 0 0 28"
-              fill="none"
-              stroke="white"
-              strokeWidth="0.6"
-              strokeOpacity="0.35"
-            />
+            <circle cx="2" cy="2" r="1.2" fill="white" />
           </pattern>
         </defs>
-        <rect width="100%" height="100%" fill={`url(#grid-${category})`} />
+        <rect width="100%" height="100%" fill={`url(#dots-${category})`} />
       </svg>
 
-      <div className="absolute right-5 bottom-4 select-none text-5xl opacity-20 transition-transform duration-300 group-hover:scale-110">
-        {style.motif}
+      <div className="absolute right-3 top-3 select-none font-display text-[10px] font-extrabold tracking-widest text-white/60">
+        {style.label}
       </div>
-
-      <div className="absolute inset-0 bg-gradient-to-t from-[#13131A] via-[#13131A]/30 to-transparent" />
     </div>
   );
 }

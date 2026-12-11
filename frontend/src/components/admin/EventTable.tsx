@@ -1,8 +1,15 @@
-import { EventItem } from '../../types/event';
+import { EventCategory, EventItem } from '../../types/event';
 import { CATEGORY_LABELS } from '../../utils/constants';
 import { formatLocalDateTime, formatPrice } from '../../utils/format';
-import { Badge } from '../ui/Badge';
+import { Badge, BadgeVariant } from '../ui/Badge';
 import { Button } from '../ui/Button';
+
+const CATEGORY_BADGE_MAP: Record<EventCategory, BadgeVariant> = {
+  concert: 'rose',
+  conference: 'sky',
+  sports: 'emerald',
+  theatre: 'amber',
+};
 
 interface EventTableProps {
   events: EventItem[];
@@ -13,47 +20,52 @@ interface EventTableProps {
 
 export function EventTable({ events, onEdit, onAddSeats, onDelete }: EventTableProps) {
   return (
-    <div className="overflow-x-auto rounded-2xl border border-white/10 bg-[#13131A] shadow-xl shadow-black/40">
-      <table className="min-w-full divide-y divide-white/10 text-left text-sm">
-        <thead className="bg-white/[0.03] text-xs font-semibold uppercase tracking-wider text-zinc-400">
+    <div className="overflow-x-auto rounded-2xl bg-white ring-1 ring-slate-200/90 shadow-xs">
+      <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
+        <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
           <tr>
             <th className="px-5 py-4">Event</th>
             <th className="px-5 py-4">Category</th>
             <th className="px-5 py-4">Date</th>
             <th className="px-5 py-4">Price</th>
-            <th className="px-5 py-4">Capacity</th>
+            <th className="px-5 py-4">Availability</th>
             <th className="px-5 py-4 text-right">Actions</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-white/5">
+        <tbody className="divide-y divide-slate-100 bg-white">
           {events.map((event) => {
-            const pct = event.totalSeats > 0 ? Math.round((event.seatsAvailable / event.totalSeats) * 100) : 0;
+            const pct =
+              event.totalSeats > 0
+                ? Math.round((event.seatsAvailable / event.totalSeats) * 100)
+                : 0;
             return (
-              <tr key={event.id} className="transition-colors hover:bg-white/[0.03]">
+              <tr key={event.id} className="transition-colors hover:bg-slate-50/80">
                 <td className="px-5 py-4">
-                  <p className="font-semibold text-white">{event.name}</p>
-                  <p className="text-xs text-zinc-400">
+                  <p className="font-semibold text-slate-900">{event.name}</p>
+                  <p className="text-xs text-slate-500">
                     {event.eventCode} &middot; {event.venue}
                   </p>
                 </td>
                 <td className="px-5 py-4">
-                  <Badge variant="violet">{CATEGORY_LABELS[event.category]}</Badge>
+                  <Badge variant={CATEGORY_BADGE_MAP[event.category]}>
+                    {CATEGORY_LABELS[event.category]}
+                  </Badge>
                 </td>
-                <td className="px-5 py-4 whitespace-nowrap text-zinc-300">
+                <td className="px-5 py-4 whitespace-nowrap text-slate-600">
                   {formatLocalDateTime(event.dateTime)}
                 </td>
-                <td className="px-5 py-4 whitespace-nowrap font-semibold text-white">
+                <td className="px-5 py-4 whitespace-nowrap font-semibold text-slate-900">
                   {formatPrice(event.ticketPrice)}
                 </td>
                 <td className="px-5 py-4 whitespace-nowrap">
                   <div className="w-28 space-y-1">
-                    <div className="flex justify-between text-xs text-zinc-300">
+                    <div className="flex justify-between text-xs font-medium text-slate-700">
                       <span>{event.seatsAvailable}</span>
-                      <span className="text-zinc-500">/ {event.totalSeats}</span>
+                      <span className="text-slate-400">/ {event.totalSeats}</span>
                     </div>
-                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
                       <div
-                        className="h-full rounded-full bg-gradient-to-r from-violet-500 to-fuchsia-500"
+                        className="h-full rounded-full bg-rose-600"
                         style={{ width: `${pct}%` }}
                       />
                     </div>
