@@ -1,0 +1,57 @@
+import { NextFunction, Request, Response } from 'express';
+import { ZodError } from 'zod';
+import { AppError } from '../errors/AppError';
+
+interface ErrorPayload {
+  error: {
+    code: string;
+    message: string;
+    details?: unknown;
+  };
+}
+
+function sendErrorResponse(
+  res: Response,
+  statusCode: number,
+  code: string,
+  message: string,
+  details?: unknown,
+): void {
+  const payload: ErrorPayload = {
+    error: {
+      code,
+      message,
+      ...(details !== undefined ? { details } : {}),
+    },
+  };
+
+  res.status(statusCode).json(payload);
+}
+
+/**
+ * Global Express error-handling middleware that normalizes all errors into a single JSON shape
+ * without leaking internal error messages or stack traces on unexpected failures.
+ */
+export function errorHandler(
+  err: unknown,
+  _req: Request,
+  res: Response,
+  _next: NextFunction,
+): void {
+  if (err instanceof AppError) {
+    sendErrorResponse(res, err.statusCode, err.code, err.message, err.details);
+    return;
+  }
+
+  if (err instanceof ZodError) {
+    const details = err.issues.map((issue) => ({
+      path: issue.path.join('.'),
+      message: issue.message,
+    }));
+    sendErrorResponse(res, 400, 'VALIDATION_ERROR', 'Validation failed', details);
+    return;
+  }
+
+  console.error('Unhandled error:', err);
+  sendErrorResponse(res, 500, 'INTERNAL_SERVER_ERROR', 'Internal server error');
+}
