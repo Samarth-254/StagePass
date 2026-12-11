@@ -12,6 +12,10 @@ node_modules/
 dist/
 build/
 
+# Uploaded media
+backend/uploads/*
+!backend/uploads/.gitkeep
+
 # Test & coverage
 coverage/
 
