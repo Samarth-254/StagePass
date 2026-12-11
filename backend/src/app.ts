@@ -2,6 +2,7 @@ import cors from 'cors';
 import express, { Express, RequestHandler } from 'express';
 import helmet from 'helmet';
 import path from 'path';
+import { AdminController } from './controllers/admin.controller';
 import { AuthController } from './controllers/auth.controller';
 import { BookingController } from './controllers/booking.controller';
 import { EventController } from './controllers/event.controller';
@@ -18,6 +19,7 @@ export interface AppDependencies {
   eventController?: EventController;
   bookingController?: BookingController;
   uploadController?: UploadController;
+  adminController?: AdminController;
   authenticate?: RequestHandler;
 }
 
@@ -40,6 +42,7 @@ export function createApp(deps: AppDependencies): Express {
       eventController: deps.eventController,
       bookingController: deps.bookingController,
       uploadController: deps.uploadController,
+      adminController: deps.adminController,
       authenticate: deps.authenticate,
     }),
   );

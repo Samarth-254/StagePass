@@ -39,6 +39,9 @@ export class FakeBookingModel implements BookingRepository {
       status: 'confirmed',
       bookedAt: new Date(data.now),
       cancelledAt: null,
+      attendeeName: data.attendeeName ?? null,
+      attendeeEmail: data.attendeeEmail ?? null,
+      attendeePhone: data.attendeePhone ?? null,
     };
     this.bookings.push(record);
     return record;

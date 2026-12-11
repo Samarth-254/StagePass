@@ -1,9 +1,11 @@
 import { RequestHandler, Router } from 'express';
+import { AdminController } from '../controllers/admin.controller';
 import { AuthController } from '../controllers/auth.controller';
 import { BookingController } from '../controllers/booking.controller';
 import { EventController } from '../controllers/event.controller';
 import { HealthController } from '../controllers/health.controller';
 import { UploadController } from '../controllers/upload.controller';
+import { createAdminRouter } from './admin.routes';
 import { createAuthRouter } from './auth.routes';
 import { createBookingRouter } from './booking.routes';
 import { createEventRouter } from './event.routes';
@@ -16,6 +18,7 @@ export interface ApiRouterDependencies {
   eventController?: EventController;
   bookingController?: BookingController;
   uploadController?: UploadController;
+  adminController?: AdminController;
   authenticate?: RequestHandler;
 }
 
@@ -44,6 +47,10 @@ export function createApiRouter(deps: ApiRouterDependencies): Router {
 
   if (deps.uploadController && deps.authenticate) {
     router.use('/uploads', createUploadRouter(deps.uploadController, deps.authenticate));
+  }
+
+  if (deps.adminController && deps.authenticate) {
+    router.use('/admin', createAdminRouter(deps.adminController, deps.authenticate));
   }
 
   return router;

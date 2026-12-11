@@ -12,6 +12,11 @@ export class BookingController {
       req.user!.id,
       req.params.id,
       req.body.tickets,
+      {
+        name: req.body.attendeeName,
+        email: req.body.attendeeEmail,
+        phone: req.body.attendeePhone,
+      },
     );
     res.status(201).json({ booking });
   }

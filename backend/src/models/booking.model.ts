@@ -13,6 +13,9 @@ export interface BookingRecord {
   status: BookingStatus;
   bookedAt: Date;
   cancelledAt: Date | null;
+  attendeeName: string | null;
+  attendeeEmail: string | null;
+  attendeePhone: string | null;
 }
 
 export interface BookingEventSummary {
@@ -34,7 +37,19 @@ export interface CreateBookingModelInput {
   eventId: string;
   tickets: number;
   totalPriceCents: number;
+  attendeeName?: string | null;
+  attendeeEmail?: string | null;
+  attendeePhone?: string | null;
   now: Date;
+}
+
+export interface AdminBookingRecord extends BookingRecord {
+  accountUser: {
+    id: string;
+    name: string;
+    email: string;
+  };
+  event: BookingEventSummary & { category: string };
 }
 
 export interface BookingRepository {
@@ -70,6 +85,9 @@ interface BookingRow {
   status: BookingStatus;
   booked_at: Date;
   cancelled_at: Date | null;
+  attendee_name: string | null;
+  attendee_email: string | null;
+  attendee_phone: string | null;
 }
 
 interface BookingWithEventRow extends BookingRow {
@@ -91,6 +109,9 @@ function mapRow(row: BookingRow): BookingRecord {
     status: row.status,
     bookedAt: new Date(row.booked_at),
     cancelledAt: row.cancelled_at ? new Date(row.cancelled_at) : null,
+    attendeeName: row.attendee_name ?? null,
+    attendeeEmail: row.attendee_email ?? null,
+    attendeePhone: row.attendee_phone ?? null,
   };
 }
 
@@ -113,6 +134,9 @@ export class BookingModel implements BookingRepository {
         total_price: centsToDbString(data.totalPriceCents),
         status: 'confirmed',
         booked_at: data.now,
+        attendee_name: data.attendeeName ?? null,
+        attendee_email: data.attendeeEmail ?? null,
+        attendee_phone: data.attendeePhone ?? null,
       })
       .returning('*');
 
@@ -142,6 +166,9 @@ export class BookingModel implements BookingRepository {
         'b.status',
         'b.booked_at',
         'b.cancelled_at',
+        'b.attendee_name',
+        'b.attendee_email',
+        'b.attendee_phone',
         'e.name as event_name',
         'e.event_code as event_code',
         'e.venue as event_venue',

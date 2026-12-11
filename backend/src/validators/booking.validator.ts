@@ -10,6 +10,9 @@ export const bookTicketsSchema = z
       .int('tickets must be an integer')
       .min(1, 'tickets must be at least 1')
       .max(100000, 'tickets must not exceed 100000'),
+    attendeeName: z.string().trim().min(2).max(100).optional(),
+    attendeeEmail: z.string().trim().email().optional(),
+    attendeePhone: z.string().trim().min(7).max(20).optional(),
   })
   .strict();
 

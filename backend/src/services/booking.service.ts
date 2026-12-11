@@ -39,7 +39,12 @@ export class BookingService {
     private readonly clock: Clock,
   ) {}
 
-  async bookTickets(userId: string, eventId: string, tickets: number): Promise<PublicBooking> {
+  async bookTickets(
+    userId: string,
+    eventId: string,
+    tickets: number,
+    attendee?: { name?: string; email?: string; phone?: string },
+  ): Promise<PublicBooking> {
     const now = this.clock.now();
 
     return this.txManager.run(async (trx) => {
@@ -76,6 +81,9 @@ export class BookingService {
           eventId,
           tickets,
           totalPriceCents,
+          attendeeName: attendee?.name ?? null,
+          attendeeEmail: attendee?.email ?? null,
+          attendeePhone: attendee?.phone ?? null,
           now,
         },
         trx,
