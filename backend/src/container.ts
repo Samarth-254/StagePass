@@ -3,11 +3,16 @@ import { Knex } from 'knex';
 import { createDb } from './config/db';
 import { env } from './config/env';
 import { AuthController } from './controllers/auth.controller';
+import { EventController } from './controllers/event.controller';
 import { HealthController } from './controllers/health.controller';
 import { createAuthenticate } from './middlewares/auth';
+import { BookingModel } from './models/booking.model';
+import { EventModel } from './models/event.model';
 import { UserModel } from './models/user.model';
 import { AuthService } from './services/auth.service';
+import { EventService } from './services/event.service';
 import { Clock, SystemClock } from './utils/clock';
+import { KnexTransactionManager } from './utils/transaction';
 
 export interface AppContainer {
   db: Knex;
@@ -16,6 +21,7 @@ export interface AppContainer {
   authenticate: RequestHandler;
   healthController: HealthController;
   authController: AuthController;
+  eventController: EventController;
 }
 
 /**
@@ -25,7 +31,10 @@ export function createContainer(
   db: Knex = createDb(env.DATABASE_URL),
   clock: Clock = new SystemClock(),
 ): AppContainer {
+  const txManager = new KnexTransactionManager(db);
   const userModel = new UserModel(db);
+  const eventModel = new EventModel(db);
+  const bookingModel = new BookingModel(db);
 
   const authService = new AuthService(userModel, {
     bcryptSaltRounds: env.BCRYPT_SALT_ROUNDS,
@@ -33,10 +42,13 @@ export function createContainer(
     jwtExpiresIn: env.JWT_EXPIRES_IN,
   });
 
+  const eventService = new EventService(eventModel, bookingModel, txManager, clock);
+
   const authenticate = createAuthenticate(userModel, env.JWT_SECRET);
 
   const healthController = new HealthController(clock);
   const authController = new AuthController(authService);
+  const eventController = new EventController(eventService);
 
   return {
     db,
@@ -45,5 +57,6 @@ export function createContainer(
     authenticate,
     healthController,
     authController,
+    eventController,
   };
 }

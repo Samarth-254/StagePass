@@ -1,7 +1,8 @@
 import cors from 'cors';
-import express, { Express } from 'express';
+import express, { Express, RequestHandler } from 'express';
 import helmet from 'helmet';
 import { AuthController } from './controllers/auth.controller';
+import { EventController } from './controllers/event.controller';
 import { HealthController } from './controllers/health.controller';
 import { errorHandler } from './middlewares/errorHandler';
 import { notFound } from './middlewares/notFound';
@@ -11,6 +12,8 @@ export interface AppDependencies {
   corsOrigin: string;
   healthController: HealthController;
   authController?: AuthController;
+  eventController?: EventController;
+  authenticate?: RequestHandler;
 }
 
 /**
@@ -28,6 +31,8 @@ export function createApp(deps: AppDependencies): Express {
     createApiRouter({
       healthController: deps.healthController,
       authController: deps.authController,
+      eventController: deps.eventController,
+      authenticate: deps.authenticate,
     }),
   );
 

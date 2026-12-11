@@ -1,0 +1,89 @@
+import { z } from 'zod';
+
+const CATEGORIES = ['concert', 'conference', 'sports', 'theatre'] as const;
+
+const hasMaxTwoDecimals = (val: number): boolean => {
+  const rounded = Math.round(val * 100) / 100;
+  return Math.abs(val - rounded) <= 1e-9;
+};
+
+const eventCodeSchema = z
+  .string()
+  .trim()
+  .min(2, 'eventCode must be 2 to 30 characters')
+  .max(30, 'eventCode must be 2 to 30 characters')
+  .regex(/^[A-Za-z0-9_-]+$/, 'eventCode may only contain letters, numbers, - and _')
+  .transform((val) => val.toUpperCase());
+
+const ticketPriceSchema = z
+  .number()
+  .finite()
+  .min(0, 'ticketPrice must be >= 0')
+  .refine(hasMaxTwoDecimals, 'ticketPrice must have at most 2 decimal places');
+
+export const eventIdParamSchema = z.object({
+  id: z.string().uuid('Invalid event ID'),
+});
+
+export const createEventSchema = z
+  .object({
+    eventCode: eventCodeSchema,
+    name: z.string().trim().min(1, 'name is required').max(200),
+    venue: z.string().trim().min(1, 'venue is required').max(200),
+    category: z.enum(CATEGORIES),
+    dateTime: z.string().datetime({ offset: true, message: 'dateTime must be ISO 8601 with timezone offset' }),
+    ticketPrice: ticketPriceSchema,
+    totalSeats: z.number().int().min(1).max(100000),
+  })
+  .strict();
+
+export const updateEventSchema = z
+  .object({
+    eventCode: eventCodeSchema.optional(),
+    name: z.string().trim().min(1).max(200).optional(),
+    venue: z.string().trim().min(1).max(200).optional(),
+    category: z.enum(CATEGORIES).optional(),
+    dateTime: z
+      .string()
+      .datetime({ offset: true, message: 'dateTime must be ISO 8601 with timezone offset' })
+      .optional(),
+    ticketPrice: ticketPriceSchema.optional(),
+  })
+  .strict()
+  .refine((data) => Object.keys(data).length > 0, {
+    message: 'At least one updatable field must be provided',
+  });
+
+export const listEventsQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+});
+
+export const searchEventsQuerySchema = z.object({
+  name: z.string().trim().min(1).optional(),
+  venue: z.string().trim().min(1).optional(),
+  category: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .pipe(z.enum(CATEGORIES))
+    .optional(),
+  dateFrom: z
+    .string()
+    .datetime({ offset: true, message: 'dateFrom must be ISO 8601 with timezone offset' })
+    .optional(),
+  dateTo: z
+    .string()
+    .datetime({ offset: true, message: 'dateTo must be ISO 8601 with timezone offset' })
+    .optional(),
+  minPrice: z.coerce.number().finite().min(0).refine(hasMaxTwoDecimals, 'Max 2 decimals').optional(),
+  maxPrice: z.coerce.number().finite().min(0).refine(hasMaxTwoDecimals, 'Max 2 decimals').optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+});
+
+export const addSeatsSchema = z
+  .object({
+    seats: z.number().int().min(1).max(10000),
+  })
+  .strict();
