@@ -14,25 +14,25 @@ export function ConfettiPopper({ active }: ConfettiPopperProps) {
   useEffect(() => {
     if (!active) return;
 
-    const durationMs = 3000;
+    const durationMs = 1200;
     const endTime = Date.now() + durationMs;
     let rafId = 0;
 
-    // Initial big burst from both sides
+    // Initial burst from both sides
     void confetti({
-      particleCount: 80,
+      particleCount: 45,
       angle: 60,
-      spread: 70,
-      startVelocity: 60,
+      spread: 60,
+      startVelocity: 52,
       origin: { x: 0, y: 0.7 },
       colors: CONFETTI_COLORS,
       zIndex: 9999,
     });
     void confetti({
-      particleCount: 80,
+      particleCount: 45,
       angle: 120,
-      spread: 70,
-      startVelocity: 60,
+      spread: 60,
+      startVelocity: 52,
       origin: { x: 1, y: 0.7 },
       colors: CONFETTI_COLORS,
       zIndex: 9999,
@@ -40,19 +40,19 @@ export function ConfettiPopper({ active }: ConfettiPopperProps) {
 
     const frame = () => {
       void confetti({
-        particleCount: 5,
+        particleCount: 2,
         angle: 60,
-        spread: 60,
-        startVelocity: 50,
+        spread: 50,
+        startVelocity: 45,
         origin: { x: 0, y: 0.65 },
         colors: CONFETTI_COLORS,
         zIndex: 9999,
       });
       void confetti({
-        particleCount: 5,
+        particleCount: 2,
         angle: 120,
-        spread: 60,
-        startVelocity: 50,
+        spread: 50,
+        startVelocity: 45,
         origin: { x: 1, y: 0.65 },
         colors: CONFETTI_COLORS,
         zIndex: 9999,
