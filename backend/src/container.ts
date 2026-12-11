@@ -3,6 +3,7 @@ import { Knex } from 'knex';
 import { createDb } from './config/db';
 import { env } from './config/env';
 import { AuthController } from './controllers/auth.controller';
+import { BookingController } from './controllers/booking.controller';
 import { EventController } from './controllers/event.controller';
 import { HealthController } from './controllers/health.controller';
 import { createAuthenticate } from './middlewares/auth';
@@ -10,6 +11,7 @@ import { BookingModel } from './models/booking.model';
 import { EventModel } from './models/event.model';
 import { UserModel } from './models/user.model';
 import { AuthService } from './services/auth.service';
+import { BookingService } from './services/booking.service';
 import { EventService } from './services/event.service';
 import { Clock, SystemClock } from './utils/clock';
 import { KnexTransactionManager } from './utils/transaction';
@@ -22,6 +24,7 @@ export interface AppContainer {
   healthController: HealthController;
   authController: AuthController;
   eventController: EventController;
+  bookingController: BookingController;
 }
 
 /**
@@ -43,12 +46,14 @@ export function createContainer(
   });
 
   const eventService = new EventService(eventModel, bookingModel, txManager, clock);
+  const bookingService = new BookingService(bookingModel, eventModel, txManager, clock);
 
   const authenticate = createAuthenticate(userModel, env.JWT_SECRET);
 
   const healthController = new HealthController(clock);
   const authController = new AuthController(authService);
   const eventController = new EventController(eventService);
+  const bookingController = new BookingController(bookingService);
 
   return {
     db,
@@ -58,5 +63,6 @@ export function createContainer(
     healthController,
     authController,
     eventController,
+    bookingController,
   };
 }

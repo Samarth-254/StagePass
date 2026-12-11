@@ -1,8 +1,10 @@
 import { RequestHandler, Router } from 'express';
+import { BookingController } from '../controllers/booking.controller';
 import { EventController } from '../controllers/event.controller';
 import { authorize } from '../middlewares/auth';
 import { validate } from '../middlewares/validate';
 import { asyncHandler } from '../utils/asyncHandler';
+import { bookTicketsSchema } from '../validators/booking.validator';
 import {
   addSeatsSchema,
   createEventSchema,
@@ -18,6 +20,7 @@ import {
 export function createEventRouter(
   eventController: EventController,
   authenticate: RequestHandler,
+  bookingController?: BookingController,
 ): Router {
   const router = Router();
 
@@ -71,6 +74,15 @@ export function createEventRouter(
     validate(addSeatsSchema, 'body'),
     asyncHandler((req, res) => eventController.addSeats(req, res)),
   );
+
+  if (bookingController) {
+    router.post(
+      '/:id/book',
+      validate(eventIdParamSchema, 'params'),
+      validate(bookTicketsSchema, 'body'),
+      asyncHandler((req, res) => bookingController.book(req, res)),
+    );
+  }
 
   return router;
 }
