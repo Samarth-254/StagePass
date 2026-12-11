@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ApiClientError } from '../api/httpClient';
-import { BookModal } from '../components/events/BookModal';
+import { AttendeeDetails, BookModal } from '../components/events/BookModal';
 import { EventArtwork } from '../components/events/EventArtwork';
 import { EventDetailModal } from '../components/events/EventDetailModal';
 import { EventFilters, EventFilterValues } from '../components/events/EventFilters';
@@ -43,7 +43,6 @@ export function EventsPage() {
   const page = Math.max(1, Number(searchParams.get('page') ?? '1') || 1);
 
   const debouncedName = useDebounce(filterValues.name, 400);
-  const debouncedVenue = useDebounce(filterValues.venue, 400);
 
   const validationError = useMemo(() => {
     if (filterValues.minPrice !== '' && filterValues.maxPrice !== '') {
@@ -61,7 +60,7 @@ export function EventsPage() {
 
   const hasActiveFilters = Boolean(
     debouncedName.trim() ||
-      debouncedVenue.trim() ||
+      filterValues.venue.trim() ||
       filterValues.category ||
       filterValues.dateFrom ||
       filterValues.dateTo ||
@@ -82,7 +81,7 @@ export function EventsPage() {
   const searchQueryParams: EventSearchParams = useMemo(
     () => ({
       name: debouncedName.trim() || undefined,
-      venue: debouncedVenue.trim() || undefined,
+      venue: filterValues.venue.trim() || undefined,
       category: (filterValues.category || undefined) as EventCategory | undefined,
       dateFrom: filterValues.dateFrom ? toIsoWithOffset(filterValues.dateFrom) : undefined,
       dateTo: filterValues.dateTo ? toIsoWithOffset(filterValues.dateTo) : undefined,
@@ -93,7 +92,7 @@ export function EventsPage() {
     }),
     [
       debouncedName,
-      debouncedVenue,
+      filterValues.venue,
       filterValues.category,
       filterValues.dateFrom,
       filterValues.dateTo,
@@ -103,9 +102,26 @@ export function EventsPage() {
     ],
   );
 
+  const allCitiesQuery = useEvents(1, 100, true);
   const listQuery = useEvents(page, 12, !hasActiveFilters && !validationError);
   const searchQuery = useEventSearch(searchQueryParams, hasActiveFilters && !validationError);
   const activeQuery = hasActiveFilters ? searchQuery : listQuery;
+
+  const availableCities = useMemo(() => {
+    const citySet = new Set<string>();
+    const sourceEvents = allCitiesQuery.data?.data ?? activeQuery.data?.data ?? [];
+    for (const ev of sourceEvents) {
+      const parts = ev.venue.split(',');
+      const city = parts[parts.length - 1]?.trim();
+      if (city) {
+        citySet.add(city);
+      }
+    }
+    if (filterValues.venue) {
+      citySet.add(filterValues.venue);
+    }
+    return Array.from(citySet).sort((a, b) => a.localeCompare(b));
+  }, [allCitiesQuery.data, activeQuery.data, filterValues.venue]);
 
   const updateFilter = (field: keyof EventFilterValues, value: string) => {
     const next = new URLSearchParams(searchParams);
@@ -128,12 +144,12 @@ export function EventsPage() {
     setSearchParams(next);
   };
 
-  const handleConfirmBooking = async (tickets: number) => {
+  const handleConfirmBooking = async (tickets: number, attendee: AttendeeDetails) => {
     if (!selectedEvent) return;
     try {
       await bookMutation.mutateAsync({ eventId: selectedEvent.id, tickets });
       showToast(
-        `Booked ${tickets} ticket${tickets > 1 ? 's' : ''} for ${selectedEvent.name}!`,
+        `Booked ${tickets} ticket${tickets > 1 ? 's' : ''} for ${selectedEvent.name} (${attendee.name})!`,
         'success',
       );
       setSelectedEvent(null);
@@ -161,6 +177,7 @@ export function EventsPage() {
     <div>
       <EventFilters
         values={filterValues}
+        cities={availableCities}
         validationError={validationError}
         hasActiveFilters={hasAnyInput}
         onChange={updateFilter}

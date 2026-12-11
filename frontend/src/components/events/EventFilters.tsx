@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { CATEGORY_LABELS, EVENT_CATEGORIES } from '../../utils/constants';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
+import { Select } from '../ui/Select';
 
 export interface EventFilterValues {
   name: string;
@@ -15,6 +16,7 @@ export interface EventFilterValues {
 
 interface EventFiltersProps {
   values: EventFilterValues;
+  cities: string[];
   validationError: string | null;
   hasActiveFilters: boolean;
   onChange: (field: keyof EventFilterValues, value: string) => void;
@@ -28,14 +30,26 @@ const CATEGORY_TABS = [
 
 export function EventFilters({
   values,
+  cities,
   validationError,
   hasActiveFilters,
   onChange,
   onClear,
 }: EventFiltersProps) {
-  const [showAdvanced, setShowAdvanced] = useState(
-    Boolean(values.dateFrom || values.dateTo || values.minPrice || values.maxPrice),
-  );
+  const [showFilters, setShowFilters] = useState(false);
+
+  const activeAdvancedCount = [
+    values.venue,
+    values.minPrice,
+    values.maxPrice,
+    values.dateFrom,
+    values.dateTo,
+  ].filter(Boolean).length;
+
+  const cityOptions = [
+    { value: '', label: 'All cities' },
+    ...cities.map((city) => ({ value: city, label: city })),
+  ];
 
   return (
     <div className="space-y-4">
@@ -63,8 +77,8 @@ export function EventFilters({
 
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="rounded-2xl bg-white p-3 shadow-sm ring-1 ring-slate-200/90">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-12 sm:items-center">
-            <div className="sm:col-span-5">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div className="flex-1">
               <input
                 type="search"
                 aria-label="Search events"
@@ -74,24 +88,13 @@ export function EventFilters({
                 className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-rose-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-500/20"
               />
             </div>
-            <div className="sm:col-span-4">
-              <input
-                type="search"
-                aria-label="City or venue"
-                placeholder="City or venue (e.g. Mumbai, Bengaluru)..."
-                value={values.venue}
-                onChange={(e) => onChange('venue', e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-rose-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-500/20"
-              />
-            </div>
-            <div className="flex items-center gap-2 sm:col-span-3 sm:justify-end">
+            <div className="flex items-center gap-2">
               <Button
-                variant="secondary"
+                variant={showFilters || activeAdvancedCount > 0 ? 'primary' : 'secondary'}
                 size="md"
-                className="w-full sm:w-auto"
-                onClick={() => setShowAdvanced((prev) => !prev)}
+                onClick={() => setShowFilters((prev) => !prev)}
               >
-                {showAdvanced ? 'Hide filters' : 'Price & Dates'}
+                Filters{activeAdvancedCount > 0 ? ` (${activeAdvancedCount})` : ''}
               </Button>
               {hasActiveFilters && (
                 <Button variant="ghost" size="md" onClick={onClear}>
@@ -101,8 +104,14 @@ export function EventFilters({
             </div>
           </div>
 
-          {showAdvanced && (
-            <div className="mt-3 grid grid-cols-1 gap-3 border-t border-slate-100 pt-3 sm:grid-cols-2 lg:grid-cols-4">
+          {showFilters && (
+            <div className="mt-3 grid grid-cols-1 gap-3 border-t border-slate-100 pt-3 sm:grid-cols-2 lg:grid-cols-5">
+              <Select
+                label="City"
+                options={cityOptions}
+                value={values.venue}
+                onChange={(e) => onChange('venue', e.target.value)}
+              />
               <Input
                 label="Min price (INR)"
                 type="number"
