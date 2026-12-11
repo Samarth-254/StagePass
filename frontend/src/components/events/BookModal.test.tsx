@@ -17,7 +17,7 @@ const sampleEvent: EventItem = {
 };
 
 describe('BookModal', () => {
-  it('updates live total and submits selected ticket count', async () => {
+  it('validates attendee details, updates live total, and submits tickets + attendee info', async () => {
     const user = userEvent.setup();
     const onConfirm = vi.fn();
 
@@ -34,12 +34,24 @@ describe('BookModal', () => {
     expect(screen.getByText(/Indie Monsoon Live/)).toBeInTheDocument();
     expect(screen.getByText(/1 ×/)).toBeInTheDocument();
 
+    // Missing attendee fields should block submission
+    await user.click(screen.getByRole('button', { name: /confirm booking/i }));
+    expect(onConfirm).not.toHaveBeenCalled();
+
+    await user.type(screen.getByLabelText(/full name/i), 'Aarav Sharma');
+    await user.type(screen.getByLabelText(/email/i), 'aarav@example.com');
+    await user.type(screen.getByLabelText(/phone number/i), '9876543210');
+
     await user.click(screen.getByRole('button', { name: /increase tickets/i }));
     expect(screen.getByText(/2 ×/)).toBeInTheDocument();
     expect(screen.getByText(/1,000/)).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /confirm booking/i }));
-    expect(onConfirm).toHaveBeenCalledWith(2);
+    expect(onConfirm).toHaveBeenCalledWith(2, {
+      name: 'Aarav Sharma',
+      email: 'aarav@example.com',
+      phone: '9876543210',
+    });
   });
 
   it('locks the confirm button and stepper while booking is in flight', () => {
