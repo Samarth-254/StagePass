@@ -12,7 +12,10 @@
     "test:integration": "jest --selectProjects integration",
     "test:coverage": "jest --coverage",
     "lint": "eslint src tests",
-    "format": "prettier --write \"src/**/*.ts\" \"tests/**/*.ts\""
+    "format": "prettier --write \"src/**/*.ts\" \"tests/**/*.ts\"",
+    "migrate:latest": "knex --knexfile knexfile.ts migrate:latest",
+    "migrate:rollback": "knex --knexfile knexfile.ts migrate:rollback",
+    "seed:run": "knex --knexfile knexfile.ts seed:run"
   },
   "dependencies": {
     "cors": "^2.8.5",
