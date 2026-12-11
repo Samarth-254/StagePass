@@ -11,6 +11,8 @@ export interface PublicBookingEventSummary {
   eventCode: string;
   venue: string;
   dateTime: string;
+  imageUrl?: string | null;
+  description?: string | null;
 }
 
 export interface PublicBooking {
@@ -93,6 +95,8 @@ export class BookingService {
           eventCode: updatedEvent.eventCode,
           venue: updatedEvent.venue,
           dateTime: updatedEvent.dateTime.toISOString(),
+          imageUrl: updatedEvent.imageUrl,
+          description: updatedEvent.description,
         },
       };
     });
@@ -127,6 +131,8 @@ export class BookingService {
           eventCode: item.event.eventCode,
           venue: item.event.venue,
           dateTime: item.event.dateTime.toISOString(),
+          imageUrl: item.event.imageUrl,
+          description: item.event.description,
         },
       })),
       pagination: {

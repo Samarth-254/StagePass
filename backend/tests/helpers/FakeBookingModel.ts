@@ -66,6 +66,8 @@ export class FakeBookingModel implements BookingRepository {
           eventCode: event.eventCode,
           venue: event.venue,
           dateTime: event.dateTime,
+          imageUrl: event.imageUrl,
+          description: event.description,
         },
       };
     });

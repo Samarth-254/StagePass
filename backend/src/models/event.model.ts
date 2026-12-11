@@ -14,6 +14,8 @@ export interface EventRecord {
   ticketPriceCents: number;
   totalSeats: number;
   seatsAvailable: number;
+  imageUrl: string | null;
+  description: string | null;
   deletedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
@@ -29,6 +31,8 @@ export interface PublicEvent {
   ticketPrice: number;
   totalSeats: number;
   seatsAvailable: number;
+  imageUrl: string | null;
+  description: string | null;
 }
 
 export interface PaginationMeta {
@@ -51,6 +55,8 @@ export interface CreateEventModelInput {
   dateTime: Date;
   ticketPriceCents: number;
   totalSeats: number;
+  imageUrl?: string | null;
+  description?: string | null;
   now: Date;
 }
 
@@ -61,6 +67,8 @@ export interface UpdateEventModelInput {
   category?: EventCategory;
   dateTime?: Date;
   ticketPriceCents?: number;
+  imageUrl?: string | null;
+  description?: string | null;
 }
 
 export interface EventSearchFilters {
@@ -126,6 +134,8 @@ interface EventRow {
   ticket_price: string;
   total_seats: number;
   seats_available: number;
+  image_url: string | null;
+  description: string | null;
   deleted_at: Date | null;
   created_at: Date;
   updated_at: Date;
@@ -142,6 +152,8 @@ function mapRow(row: EventRow): EventRecord {
     ticketPriceCents: toCents(row.ticket_price),
     totalSeats: Number(row.total_seats),
     seatsAvailable: Number(row.seats_available),
+    imageUrl: row.image_url ?? null,
+    description: row.description ?? null,
     deletedAt: row.deleted_at ? new Date(row.deleted_at) : null,
     createdAt: new Date(row.created_at),
     updatedAt: new Date(row.updated_at),
@@ -185,6 +197,8 @@ export class EventModel implements EventRepository {
         ticket_price: centsToDbString(data.ticketPriceCents),
         total_seats: data.totalSeats,
         seats_available: data.totalSeats,
+        image_url: data.imageUrl ?? null,
+        description: data.description ?? null,
         created_at: data.now,
         updated_at: data.now,
       })
@@ -266,6 +280,8 @@ export class EventModel implements EventRepository {
     if (data.ticketPriceCents !== undefined) {
       updates.ticket_price = centsToDbString(data.ticketPriceCents);
     }
+    if (data.imageUrl !== undefined) updates.image_url = data.imageUrl;
+    if (data.description !== undefined) updates.description = data.description;
 
     const [row] = await this.query(trx)
       .where({ id })

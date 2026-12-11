@@ -43,6 +43,8 @@ describe('EventService', () => {
         ticketPrice: 49.99,
         totalSeats: 200,
         seatsAvailable: 200,
+        imageUrl: null,
+        description: null,
       });
     });
 

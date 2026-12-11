@@ -39,6 +39,8 @@ export class FakeEventModel implements EventRepository {
       ticketPriceCents: data.ticketPriceCents,
       totalSeats: data.totalSeats,
       seatsAvailable: data.totalSeats,
+      imageUrl: data.imageUrl ?? null,
+      description: data.description ?? null,
       deletedAt: null,
       createdAt: new Date(data.now),
       updatedAt: new Date(data.now),
@@ -118,6 +120,8 @@ export class FakeEventModel implements EventRepository {
     if (data.category !== undefined) event.category = data.category;
     if (data.dateTime !== undefined) event.dateTime = new Date(data.dateTime);
     if (data.ticketPriceCents !== undefined) event.ticketPriceCents = data.ticketPriceCents;
+    if (data.imageUrl !== undefined) event.imageUrl = data.imageUrl;
+    if (data.description !== undefined) event.description = data.description;
     event.updatedAt = new Date(now);
 
     return event;

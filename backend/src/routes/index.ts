@@ -3,16 +3,19 @@ import { AuthController } from '../controllers/auth.controller';
 import { BookingController } from '../controllers/booking.controller';
 import { EventController } from '../controllers/event.controller';
 import { HealthController } from '../controllers/health.controller';
+import { UploadController } from '../controllers/upload.controller';
 import { createAuthRouter } from './auth.routes';
 import { createBookingRouter } from './booking.routes';
 import { createEventRouter } from './event.routes';
 import { createHealthRouter } from './health.routes';
+import { createUploadRouter } from './upload.routes';
 
 export interface ApiRouterDependencies {
   healthController: HealthController;
   authController?: AuthController;
   eventController?: EventController;
   bookingController?: BookingController;
+  uploadController?: UploadController;
   authenticate?: RequestHandler;
 }
 
@@ -37,6 +40,10 @@ export function createApiRouter(deps: ApiRouterDependencies): Router {
 
   if (deps.bookingController && deps.authenticate) {
     router.use('/bookings', createBookingRouter(deps.bookingController, deps.authenticate));
+  }
+
+  if (deps.uploadController && deps.authenticate) {
+    router.use('/uploads', createUploadRouter(deps.uploadController, deps.authenticate));
   }
 
   return router;

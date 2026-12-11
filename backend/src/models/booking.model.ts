@@ -21,6 +21,8 @@ export interface BookingEventSummary {
   eventCode: string;
   venue: string;
   dateTime: Date;
+  imageUrl: string | null;
+  description: string | null;
 }
 
 export interface BookingWithEventRecord extends BookingRecord {
@@ -75,6 +77,8 @@ interface BookingWithEventRow extends BookingRow {
   event_code: string;
   event_venue: string;
   event_date_time: Date;
+  event_image_url: string | null;
+  event_description: string | null;
 }
 
 function mapRow(row: BookingRow): BookingRecord {
@@ -142,6 +146,8 @@ export class BookingModel implements BookingRepository {
         'e.event_code as event_code',
         'e.venue as event_venue',
         'e.date_time as event_date_time',
+        'e.image_url as event_image_url',
+        'e.description as event_description',
       )
       .orderBy([
         { column: 'b.booked_at', order: 'desc' },
@@ -159,6 +165,8 @@ export class BookingModel implements BookingRepository {
           eventCode: row.event_code,
           venue: row.event_venue,
           dateTime: new Date(row.event_date_time),
+          imageUrl: row.event_image_url ?? null,
+          description: row.event_description ?? null,
         },
       })),
       total,

@@ -50,6 +50,8 @@ describe('BookingService', () => {
           eventCode: 'CON-1',
           venue: 'Arena',
           dateTime: futureDate.toISOString(),
+          imageUrl: null,
+          description: null,
         },
       });
 

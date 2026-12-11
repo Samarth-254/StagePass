@@ -25,6 +25,17 @@ export const eventIdParamSchema = z.object({
   id: z.string().uuid('Invalid event ID'),
 });
 
+const imageUrlSchema = z
+  .string()
+  .trim()
+  .max(1000, 'imageUrl is too long')
+  .refine(
+    (val) => val.startsWith('/uploads/') || /^https?:\/\//i.test(val),
+    'imageUrl must be an /uploads/ path or http(s) URL',
+  );
+
+const descriptionSchema = z.string().trim().max(2000, 'description must be at most 2000 characters');
+
 export const createEventSchema = z
   .object({
     eventCode: eventCodeSchema,
@@ -34,6 +45,8 @@ export const createEventSchema = z
     dateTime: z.string().datetime({ offset: true, message: 'dateTime must be ISO 8601 with timezone offset' }),
     ticketPrice: ticketPriceSchema,
     totalSeats: z.number().int().min(1).max(100000),
+    imageUrl: imageUrlSchema.nullable().optional(),
+    description: descriptionSchema.nullable().optional(),
   })
   .strict();
 
@@ -48,6 +61,8 @@ export const updateEventSchema = z
       .datetime({ offset: true, message: 'dateTime must be ISO 8601 with timezone offset' })
       .optional(),
     ticketPrice: ticketPriceSchema.optional(),
+    imageUrl: imageUrlSchema.nullable().optional(),
+    description: descriptionSchema.nullable().optional(),
   })
   .strict()
   .refine((data) => Object.keys(data).length > 0, {

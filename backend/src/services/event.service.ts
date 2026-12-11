@@ -26,6 +26,8 @@ export interface CreateEventInput {
   dateTime: string;
   ticketPrice: number;
   totalSeats: number;
+  imageUrl?: string | null;
+  description?: string | null;
 }
 
 export interface UpdateEventInput {
@@ -35,6 +37,8 @@ export interface UpdateEventInput {
   category?: EventCategory;
   dateTime?: string;
   ticketPrice?: number;
+  imageUrl?: string | null;
+  description?: string | null;
 }
 
 export interface SearchEventsInput {
@@ -60,6 +64,8 @@ export function toPublicEvent(event: EventRecord): PublicEvent {
     ticketPrice: centsToNumber(event.ticketPriceCents),
     totalSeats: event.totalSeats,
     seatsAvailable: event.seatsAvailable,
+    imageUrl: event.imageUrl,
+    description: event.description,
   };
 }
 
@@ -109,6 +115,8 @@ export class EventService {
         dateTime: parsedDate,
         ticketPriceCents: toCents(input.ticketPrice),
         totalSeats: input.totalSeats,
+        imageUrl: input.imageUrl ?? null,
+        description: input.description ?? null,
         now,
       });
       return toPublicEvent(created);
@@ -234,6 +242,8 @@ export class EventService {
           dateTime: parsedDate,
           ticketPriceCents:
             input.ticketPrice !== undefined ? toCents(input.ticketPrice) : undefined,
+          imageUrl: input.imageUrl,
+          description: input.description,
         },
         now,
       );

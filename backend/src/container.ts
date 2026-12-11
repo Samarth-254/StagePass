@@ -6,6 +6,7 @@ import { AuthController } from './controllers/auth.controller';
 import { BookingController } from './controllers/booking.controller';
 import { EventController } from './controllers/event.controller';
 import { HealthController } from './controllers/health.controller';
+import { UploadController } from './controllers/upload.controller';
 import { createAuthenticate } from './middlewares/auth';
 import { BookingModel } from './models/booking.model';
 import { EventModel } from './models/event.model';
@@ -25,6 +26,7 @@ export interface AppContainer {
   authController: AuthController;
   eventController: EventController;
   bookingController: BookingController;
+  uploadController: UploadController;
 }
 
 /**
@@ -54,6 +56,7 @@ export function createContainer(
   const authController = new AuthController(authService);
   const eventController = new EventController(eventService);
   const bookingController = new BookingController(bookingService);
+  const uploadController = new UploadController();
 
   return {
     db,
@@ -64,5 +67,6 @@ export function createContainer(
     authController,
     eventController,
     bookingController,
+    uploadController,
   };
 }

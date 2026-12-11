@@ -111,6 +111,8 @@ describe('Events endpoints (/api/events)', () => {
       ticketPrice: 49.99,
       totalSeats: 150,
       seatsAvailable: 150,
+      imageUrl: null,
+      description: null,
     });
 
     const dup = await request(app)

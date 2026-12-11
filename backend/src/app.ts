@@ -1,10 +1,12 @@
 import cors from 'cors';
 import express, { Express, RequestHandler } from 'express';
 import helmet from 'helmet';
+import path from 'path';
 import { AuthController } from './controllers/auth.controller';
 import { BookingController } from './controllers/booking.controller';
 import { EventController } from './controllers/event.controller';
 import { HealthController } from './controllers/health.controller';
+import { UploadController } from './controllers/upload.controller';
 import { errorHandler } from './middlewares/errorHandler';
 import { notFound } from './middlewares/notFound';
 import { createApiRouter } from './routes';
@@ -15,6 +17,7 @@ export interface AppDependencies {
   authController?: AuthController;
   eventController?: EventController;
   bookingController?: BookingController;
+  uploadController?: UploadController;
   authenticate?: RequestHandler;
 }
 
@@ -24,9 +27,10 @@ export interface AppDependencies {
 export function createApp(deps: AppDependencies): Express {
   const app = express();
 
-  app.use(helmet());
+  app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
   app.use(cors({ origin: deps.corsOrigin }));
   app.use(express.json({ limit: '10kb' }));
+  app.use('/uploads', express.static(path.resolve(process.cwd(), 'uploads')));
 
   app.use(
     '/api',
@@ -35,6 +39,7 @@ export function createApp(deps: AppDependencies): Express {
       authController: deps.authController,
       eventController: deps.eventController,
       bookingController: deps.bookingController,
+      uploadController: deps.uploadController,
       authenticate: deps.authenticate,
     }),
   );
