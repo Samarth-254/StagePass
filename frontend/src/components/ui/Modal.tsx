@@ -28,12 +28,7 @@ export function Modal({
     previousFocusRef.current = document.activeElement as HTMLElement | null;
 
     const container = dialogRef.current;
-    const focusables = container?.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR);
-    if (focusables && focusables.length > 0) {
-      focusables[0].focus();
-    } else {
-      container?.focus();
-    }
+    container?.focus();
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -95,7 +90,7 @@ export function Modal({
             type="button"
             aria-label="Close modal"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 focus:outline-none focus:ring-2 focus:ring-rose-500"
+            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
           >
             <span aria-hidden="true" className="text-lg leading-none">
               &times;

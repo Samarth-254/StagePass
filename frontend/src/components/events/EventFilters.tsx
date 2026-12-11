@@ -103,9 +103,11 @@ export function EventFilters({
               )}
             </div>
           </div>
+        </div>
 
-          {showFilters && (
-            <div className="mt-3 grid grid-cols-1 gap-3 border-t border-slate-100 pt-3 sm:grid-cols-2 lg:grid-cols-5">
+        {showFilters && (
+          <div className="mt-3 rounded-2xl bg-white p-5 shadow-md ring-1 ring-slate-200/90">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
               <Select
                 label="City"
                 options={cityOptions}
@@ -141,14 +143,20 @@ export function EventFilters({
                 onChange={(e) => onChange('dateTo', e.target.value)}
               />
             </div>
-          )}
 
-          {validationError && (
-            <p role="alert" className="mt-2.5 text-xs font-medium text-red-600">
-              {validationError}
-            </p>
-          )}
-        </div>
+            {validationError && (
+              <p role="alert" className="mt-3 text-xs font-medium text-red-600">
+                {validationError}
+              </p>
+            )}
+          </div>
+        )}
+
+        {!showFilters && validationError && (
+          <p role="alert" className="mt-2.5 text-xs font-medium text-red-600">
+            {validationError}
+          </p>
+        )}
       </div>
     </div>
   );
