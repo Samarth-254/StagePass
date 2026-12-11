@@ -4,12 +4,16 @@ const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(3000),
   DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
+  DATABASE_URL_DIRECT: z.string().min(1).optional(),
   JWT_SECRET: z
     .string({ required_error: 'JWT_SECRET is required' })
     .min(32, 'JWT_SECRET must be at least 32 characters'),
   JWT_EXPIRES_IN: z.string().min(1).default('1d'),
   CORS_ORIGIN: z.string().min(1, 'CORS_ORIGIN is required'),
   BCRYPT_SALT_ROUNDS: z.coerce.number().int().min(4).max(31).default(10),
+  ADMIN_NAME: z.string().min(1).optional(),
+  ADMIN_EMAIL: z.string().email().optional(),
+  ADMIN_PASSWORD: z.string().min(1).optional(),
 });
 
 export type EnvConfig = Readonly<z.infer<typeof envSchema>>;

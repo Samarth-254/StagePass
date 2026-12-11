@@ -1,7 +1,24 @@
 import dotenv from 'dotenv';
+import path from 'path';
 import type { Knex } from 'knex';
 
 dotenv.config();
+dotenv.config({ path: path.resolve(__dirname, '.env.test') });
+dotenv.config({ path: path.resolve(__dirname, '.env.test.local'), override: true });
+
+function buildConnection(url: string | undefined): Knex.PgConnectionConfig | string | undefined {
+  if (!url) return undefined;
+  if (url.includes('sslmode=require')) {
+    return {
+      connectionString: url,
+      ssl: { rejectUnauthorized: false },
+    };
+  }
+  return url;
+}
+
+const migrationConnection = () =>
+  buildConnection(process.env.DATABASE_URL_DIRECT || process.env.DATABASE_URL);
 
 const sharedConfig: Omit<Knex.Config, 'connection'> = {
   client: 'pg',
@@ -13,21 +30,25 @@ const sharedConfig: Omit<Knex.Config, 'connection'> = {
     directory: './seeds',
     extension: 'ts',
   },
+  pool: {
+    min: 0,
+    max: 10,
+  },
+  acquireConnectionTimeout: 15000,
 };
 
 const config: Record<'development' | 'test' | 'production', Knex.Config> = {
   development: {
     ...sharedConfig,
-    connection: process.env.DATABASE_URL,
+    connection: migrationConnection(),
   },
   test: {
     ...sharedConfig,
-    connection: process.env.DATABASE_URL,
+    connection: migrationConnection(),
   },
   production: {
     ...sharedConfig,
-    connection: process.env.DATABASE_URL,
-    pool: { min: 2, max: 10 },
+    connection: migrationConnection(),
   },
 };
 

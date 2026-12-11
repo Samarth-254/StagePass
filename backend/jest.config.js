@@ -11,6 +11,8 @@ const sharedConfig = {
 };
 
 module.exports = {
+  testTimeout: 30000,
+  globalSetup: '<rootDir>/tests/globalSetup.ts',
   collectCoverageFrom: ['src/**/*.ts', '!src/server.ts', '!src/**/index.ts'],
   coverageDirectory: 'coverage',
   coverageReporters: ['text', 'lcov', 'html'],
