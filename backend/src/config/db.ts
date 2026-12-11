@@ -7,7 +7,7 @@ export function buildPgConnection(connectionString: string): Knex.PgConnectionCo
   if (connectionString.includes('sslmode=require')) {
     return {
       connectionString,
-      ssl: { rejectUnauthorized: false },
+      ssl: { rejectUnauthorized: true },
     };
   }
   return connectionString;

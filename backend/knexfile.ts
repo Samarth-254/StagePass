@@ -11,7 +11,7 @@ function buildConnection(url: string | undefined): Knex.PgConnectionConfig | str
   if (url.includes('sslmode=require')) {
     return {
       connectionString: url,
-      ssl: { rejectUnauthorized: false },
+      ssl: { rejectUnauthorized: true },
     };
   }
   return url;
