@@ -21,9 +21,9 @@ const envSchema = z.object({
   BREVO_SENDER_NAME: z.string().min(1).optional(),
   BREVO_REPLY_TO: z.string().email().optional(),
   GEMINI_API_KEY: z.string().min(1).optional(),
-  GEMINI_MODEL: z.string().min(1).default('gemini-2.5-flash'),
-  GEMINI_TIMEOUT_MS: z.coerce.number().int().positive().default(60000),
-  IMPORT_DEFAULT_TIMEZONE: z.string().min(1).default('Asia/Kolkata'),
+  GEMINI_MODEL: z.string().min(1).optional(),
+  GEMINI_TIMEOUT_MS: z.coerce.number().int().positive().optional(),
+  IMPORT_DEFAULT_TIMEZONE: z.string().min(1).optional(),
 });
 
 export type EnvConfig = Readonly<z.infer<typeof envSchema>>;
