@@ -75,6 +75,7 @@ export function createContainer(
     emailService,
     otpService,
     env.ADMIN_EMAIL,
+    userModel,
   );
   const adminService = new AdminService(adminModel, clock);
 

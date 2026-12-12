@@ -30,6 +30,10 @@ export interface PublicBooking {
   event?: PublicBookingEventSummary;
 }
 
+export interface UserProfilePhoneUpdater {
+  updateProfile(id: string, data: { phone: string }): Promise<unknown>;
+}
+
 /**
  * Handles atomic ticket booking, user booking history, and transactional cancellations.
  */
@@ -42,6 +46,7 @@ export class BookingService {
     private readonly emailService?: EmailService,
     private readonly otpService?: OtpService,
     private readonly adminNotificationEmail?: string,
+    private readonly userProfileUpdater?: UserProfilePhoneUpdater,
   ) {}
 
   async bookTickets(
@@ -122,6 +127,12 @@ export class BookingService {
         },
       };
     });
+
+    if (attendee?.phone && this.userProfileUpdater) {
+      this.userProfileUpdater
+        .updateProfile(userId, { phone: attendee.phone })
+        .catch((err) => console.error('Failed to persist user phone:', err));
+    }
 
     if (this.emailService) {
       this.dispatchBookingEmails(createdBooking, attendee);

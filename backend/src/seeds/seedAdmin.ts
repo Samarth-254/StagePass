@@ -30,6 +30,7 @@ export async function seedAdmin(
         id: existing.id,
         name: existing.name,
         email: existing.email,
+        phone: existing.phone,
         role: existing.role,
       },
     };
@@ -49,6 +50,7 @@ export async function seedAdmin(
       id: created.id,
       name: created.name,
       email: created.email,
+      phone: created.phone,
       role: created.role,
     },
   };

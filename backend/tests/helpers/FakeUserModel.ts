@@ -35,6 +35,7 @@ export class FakeUserModel implements UserRepository {
       id: randomUUID(),
       name: data.name,
       email: normalizedEmail,
+      phone: null,
       passwordHash: data.passwordHash,
       role: data.role,
       createdAt: new Date(),
@@ -43,10 +44,14 @@ export class FakeUserModel implements UserRepository {
     return user;
   }
 
-  async updateName(id: string, name: string): Promise<UserRecord | null> {
+  async updateProfile(
+    id: string,
+    data: { name?: string; phone?: string | null },
+  ): Promise<UserRecord | null> {
     const user = this.users.find((u) => u.id === id);
     if (!user) return null;
-    user.name = name.trim();
+    if (data.name !== undefined) user.name = data.name.trim();
+    if (data.phone !== undefined) user.phone = data.phone ? data.phone.trim() : null;
     return user;
   }
 }

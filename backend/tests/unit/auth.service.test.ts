@@ -33,6 +33,7 @@ describe('AuthService', () => {
         id: expect.any(String),
         name: 'Alice Example',
         email: 'alice@example.com',
+        phone: null,
         role: 'user',
       });
       expect((result as unknown as Record<string, unknown>).passwordHash).toBeUndefined();

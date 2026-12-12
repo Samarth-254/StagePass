@@ -20,6 +20,7 @@ describe('seedAdmin', () => {
       id: expect.any(String),
       name: 'Platform Admin',
       email: 'admin@example.com',
+      phone: null,
       role: 'admin',
     });
 

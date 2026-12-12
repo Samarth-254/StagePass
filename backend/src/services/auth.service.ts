@@ -30,6 +30,7 @@ function toPublicUser(user: UserRecord): PublicUser {
     id: user.id,
     name: user.name,
     email: user.email,
+    phone: user.phone,
     role: user.role,
   };
 }
@@ -101,8 +102,11 @@ export class AuthService {
     };
   }
 
-  async updateProfile(userId: string, name: string): Promise<PublicUser> {
-    const updated = await this.userModel.updateName(userId, name);
+  async updateProfile(
+    userId: string,
+    data: { name?: string; phone?: string | null },
+  ): Promise<PublicUser> {
+    const updated = await this.userModel.updateProfile(userId, data);
     if (!updated) {
       throw new NotFoundError('User not found');
     }

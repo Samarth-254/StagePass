@@ -20,6 +20,15 @@ export const loginSchema = z
 
 export const updateProfileSchema = z
   .object({
-    name: z.string().trim().min(2, 'Name must be at least 2 characters').max(100),
+    name: z.string().trim().min(2, 'Name must be at least 2 characters').max(100).optional(),
+    phone: z
+      .string()
+      .trim()
+      .regex(/^[0-9+\-\s]{7,20}$/, 'Enter a valid phone number')
+      .nullable()
+      .optional(),
   })
-  .strict();
+  .strict()
+  .refine((data) => data.name !== undefined || data.phone !== undefined, {
+    message: 'At least one field (name or phone) must be provided',
+  });
