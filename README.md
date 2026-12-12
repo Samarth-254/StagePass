@@ -500,11 +500,11 @@ npm test                   # Vitest + React Testing Library
 
 ## 10. Test Report
 
-Full generated metrics, combined unit+integration coverage (`84.01%` statements, `64.89%` branches, `84.43%` functions, `85.5%` lines), 3 consecutive stress stability runs, security checklist, and `npm audit` findings are in [docs/TEST_REPORT.md](docs/TEST_REPORT.md).
+Full generated metrics, combined unit+integration coverage (`84.03%` statements, `64.94%` branches, `84.55%` functions, `85.52%` lines), 3 consecutive stress stability runs, security checklist, and `npm audit` findings are in [docs/TEST_REPORT.md](docs/TEST_REPORT.md).
 
 | Suite | Suites / Files | Tests | Passed | Failed |
 |---|---:|---:|---:|---:|
-| Backend Unit | 23 | 109 | 109 | 0 |
+| Backend Unit | 24 | 110 | 110 | 0 |
 | Backend Integration | 9 | 45 | 45 | 0 |
 | Backend Security & Fuzz | 2 | 8 | 8 | 0 |
 | Backend Stress (Run 3) | 2 | 16 | 16 | 0 |
@@ -577,7 +577,7 @@ EventTicketBookingSystem/
 - **No refresh tokens:** Users re-authenticate when the JWT expires.
 - **Idempotency key retention:** `idempotency_keys` rows are not automatically purged on a TTL schedule yet.
 - **Dual pagination modes:** Offset (`page`/`limit`) and keyset (`cursor`/`limit`) coexist for backward compatibility with `AdminPage` and legacy clients.
-- **Dependency audit (`npm audit --omit=dev`):** 1 high advisory in backend and 1 high advisory in frontend reported in [docs/TEST_REPORT.md](docs/TEST_REPORT.md).
+- **Dependency audit (`npm audit --omit=dev`):** `0` production vulnerabilities in both backend and frontend (`zod` upgraded to `^4.6.7`, verified in [docs/TEST_REPORT.md](docs/TEST_REPORT.md)).
 
 ---
 
