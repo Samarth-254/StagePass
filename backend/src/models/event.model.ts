@@ -239,7 +239,7 @@ export class EventModel implements EventRepository {
     now: Date,
     page: number,
     limit: number,
-  ): Promise<{ items: EventRecord[]; total: number }> {
+  ): Promise<{ items: EventRecordWithSortKey[]; total: number }> {
     return this.searchUpcoming(now, { page, limit });
   }
 
@@ -324,7 +324,7 @@ export class EventModel implements EventRepository {
   async searchUpcoming(
     now: Date,
     filters: EventSearchFilters,
-  ): Promise<{ items: EventRecord[]; total: number }> {
+  ): Promise<{ items: EventRecordWithSortKey[]; total: number }> {
     const applyFilters = (qb: Knex.QueryBuilder) => {
       qb.whereNull('deleted_at').andWhere('date_time', '>', now);
 
@@ -355,17 +355,26 @@ export class EventModel implements EventRepository {
     const total = Number(countResult[0]?.count ?? 0);
 
     const offset = (filters.page - 1) * filters.limit;
-    const rows = await this.db<EventRow>('events')
+    const rows = (await this.db<EventRow>('events')
       .where(applyFilters)
+      .select(
+        '*',
+        this.db.raw(
+          'to_char(date_time AT TIME ZONE \'UTC\', \'YYYY-MM-DD"T"HH24:MI:SS.US"Z"\') as sort_key',
+        ),
+      )
       .orderBy([
         { column: 'date_time', order: 'asc' },
         { column: 'id', order: 'asc' },
       ])
       .limit(filters.limit)
-      .offset(offset);
+      .offset(offset)) as Array<EventRow & { sort_key: string }>;
 
     return {
-      items: rows.map(mapRow),
+      items: rows.map((row) => ({
+        ...mapRow(row),
+        sortKey: row.sort_key,
+      })),
       total,
     };
   }

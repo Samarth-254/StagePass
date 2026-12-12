@@ -225,7 +225,13 @@ export class EventService {
       },
       nextCursor:
         hasMore && last
-          ? encodeCursor({ sortKey: last.dateTime.toISOString(), id: last.id })
+          ? encodeCursor({
+              sortKey:
+                'sortKey' in last && typeof last.sortKey === 'string'
+                  ? last.sortKey
+                  : last.dateTime.toISOString(),
+              id: last.id,
+            })
           : null,
       hasMore,
     };
@@ -299,7 +305,13 @@ export class EventService {
       },
       nextCursor:
         hasMore && last
-          ? encodeCursor({ sortKey: last.dateTime.toISOString(), id: last.id })
+          ? encodeCursor({
+              sortKey:
+                'sortKey' in last && typeof last.sortKey === 'string'
+                  ? last.sortKey
+                  : last.dateTime.toISOString(),
+              id: last.id,
+            })
           : null,
       hasMore,
     };

@@ -206,6 +206,41 @@ function addDaysUtc(base: Date, days: number, hourUtc: number): Date {
   return date;
 }
 
+export interface SeedDemoOptions {
+  count?: number;
+}
+
+const EXTRA_CITIES = ['Mumbai', 'Bengaluru', 'New Delhi', 'Hyderabad', 'Pune', 'Chennai', 'Goa'];
+const EXTRA_CATEGORIES: EventCategory[] = ['concert', 'conference', 'sports', 'theatre'];
+
+function buildSeedTemplates(count?: number): DemoEventTemplate[] {
+  const target = count ?? DEMO_EVENTS.length;
+  if (target <= DEMO_EVENTS.length) {
+    return DEMO_EVENTS.slice(0, target);
+  }
+  const templates = [...DEMO_EVENTS];
+  for (let i = DEMO_EVENTS.length; i < target; i++) {
+    const base = DEMO_EVENTS[i % DEMO_EVENTS.length];
+    const city = EXTRA_CITIES[i % EXTRA_CITIES.length];
+    const category = EXTRA_CATEGORIES[i % EXTRA_CATEGORIES.length];
+    const num = String(i + 1).padStart(3, '0');
+    templates.push({
+      eventCode: `BULK-${num}`,
+      name: `${base.name} #${num}`,
+      venue: `${city} Arena`,
+      category,
+      daysFromNow: 5 + (i % 120),
+      hourUtc: 6 + (i % 12),
+      ticketPriceInr: (i % 6) * 250,
+      totalSeats: 200,
+      seatsAvailable: 150 + (i % 50),
+      imageUrl: base.imageUrl,
+      description: base.description,
+    });
+  }
+  return templates;
+}
+
 /**
  * Idempotently seeds realistic demo events (relative to the injected Clock) and a demo user.
  */
@@ -214,11 +249,13 @@ export async function seedDemoEvents(
   userModel: UserRepository,
   clock: Clock,
   demoUser: DemoUserSeedInput,
+  options?: SeedDemoOptions,
 ): Promise<SeedDemoResult> {
   const now = clock.now();
   let eventsCreated = 0;
+  const templates = buildSeedTemplates(options?.count);
 
-  for (const item of DEMO_EVENTS) {
+  for (const item of templates) {
     const existing = await eventModel.findByCode(item.eventCode);
     if (existing) {
       continue;

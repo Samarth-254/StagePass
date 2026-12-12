@@ -157,7 +157,7 @@ export class BookingModel implements BookingRepository {
     userId: string,
     page: number,
     limit: number,
-  ): Promise<{ items: BookingWithEventRecord[]; total: number }> {
+  ): Promise<{ items: BookingWithEventAndSortKey[]; total: number }> {
     const countResult = await this.db('bookings')
       .where({ user_id: userId })
       .count<{ count: string }[]>('* as count');
@@ -185,17 +185,21 @@ export class BookingModel implements BookingRepository {
         'e.date_time as event_date_time',
         'e.image_url as event_image_url',
         'e.description as event_description',
+        this.db.raw(
+          'to_char(b.booked_at AT TIME ZONE \'UTC\', \'YYYY-MM-DD"T"HH24:MI:SS.US"Z"\') as sort_key',
+        ),
       )
       .orderBy([
         { column: 'b.booked_at', order: 'desc' },
         { column: 'b.id', order: 'desc' },
       ])
       .limit(limit)
-      .offset(offset)) as BookingWithEventRow[];
+      .offset(offset)) as Array<BookingWithEventRow & { sort_key: string }>;
 
     return {
       items: rows.map((row) => ({
         ...mapRow(row),
+        sortKey: row.sort_key,
         event: {
           id: row.event_id,
           name: row.event_name,
