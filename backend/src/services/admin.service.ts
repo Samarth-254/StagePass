@@ -158,6 +158,23 @@ export class AdminService {
     }
 
     const updated = await this.adminModel.markCheckedIn(found.id, this.clock.now());
+    if (!updated) {
+      const latest = await this.adminModel.findBookingForCheckIn(found.id);
+      if (latest?.status === 'cancelled') {
+        throw new ConflictError(
+          'Cannot check in a cancelled booking.',
+          undefined,
+          'ALREADY_CANCELLED',
+        );
+      }
+      throw new ConflictError(
+        latest?.checkedInAt
+          ? `Ticket already checked in at ${formatIst(latest.checkedInAt)} IST.`
+          : 'This ticket has already been checked in.',
+        undefined,
+        'ALREADY_CHECKED_IN',
+      );
+    }
     return {
       id: updated.id,
       passCode: `#${updated.id.slice(0, 8).toUpperCase()}`,

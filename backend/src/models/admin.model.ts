@@ -405,12 +405,16 @@ export class AdminModel {
     };
   }
 
-  async markCheckedIn(bookingId: string, now: Date): Promise<AdminBookingItemRecord> {
-    await this.db('bookings').where({ id: bookingId }).update({ checked_in_at: now });
-    const updated = await this.findBookingForCheckIn(bookingId);
-    if (!updated) {
-      throw new Error('Booking disappeared after check-in update');
+  async markCheckedIn(bookingId: string, now: Date): Promise<AdminBookingItemRecord | null> {
+    const updatedRows = await this.db('bookings')
+      .where({ id: bookingId, status: 'confirmed' })
+      .whereNull('checked_in_at')
+      .update({ checked_in_at: now });
+
+    if (updatedRows === 0) {
+      return null;
     }
-    return updated;
+
+    return this.findBookingForCheckIn(bookingId);
   }
 }

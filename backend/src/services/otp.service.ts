@@ -95,15 +95,17 @@ export class OtpService {
 
     this.store.delete(key);
 
+    const nowSec = Math.floor(this.clock.now().getTime() / 1000);
     return jwt.sign(
       {
         sub: userId,
         eventId,
         email: normalizedEmail,
         purpose: 'booking_otp',
+        iat: nowSec,
+        exp: nowSec + 15 * 60,
       },
       this.jwtSecret,
-      { expiresIn: '15m' },
     );
   }
 
@@ -115,7 +117,9 @@ export class OtpService {
   ): void {
     const normalizedEmail = email.trim().toLowerCase();
     try {
-      const payload = jwt.verify(token, this.jwtSecret) as Partial<VerificationPayload>;
+      const payload = jwt.verify(token, this.jwtSecret, {
+        clockTimestamp: Math.floor(this.clock.now().getTime() / 1000),
+      }) as Partial<VerificationPayload>;
       if (
         payload.purpose !== 'booking_otp' ||
         payload.sub !== userId ||
