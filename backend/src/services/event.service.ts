@@ -7,6 +7,7 @@ import {
   PublicEvent,
 } from '../models/event.model';
 import { Clock } from '../utils/clock';
+import { decodeCursor, encodeCursor } from '../utils/cursor';
 import { centsToNumber, toCents } from '../utils/money';
 import { TransactionContext, TransactionManager } from '../utils/transaction';
 import { createEventSchema } from '../validators/event.validator';
@@ -50,8 +51,9 @@ export interface SearchEventsInput {
   dateTo?: string;
   minPrice?: number;
   maxPrice?: number;
-  page: number;
+  page?: number;
   limit: number;
+  cursor?: string;
 }
 
 export function toPublicEvent(event: EventRecord): PublicEvent {
@@ -182,17 +184,50 @@ export class EventService {
     }
   }
 
-  async listEvents(params: { page: number; limit: number }): Promise<PaginatedResult<PublicEvent>> {
+  async listEvents(params: {
+    page?: number;
+    limit: number;
+    cursor?: string;
+  }): Promise<PaginatedResult<PublicEvent>> {
     const now = this.clock.now();
-    const { items, total } = await this.eventModel.listUpcoming(now, params.page, params.limit);
+    if (params.cursor !== undefined) {
+      const decoded = decodeCursor(params.cursor);
+      const { items, total, hasMore } = await this.eventModel.listUpcomingByCursor(
+        now,
+        params.limit,
+        decoded,
+      );
+      const last = items[items.length - 1];
+      return {
+        data: items.map(toPublicEvent),
+        pagination: {
+          page: null,
+          limit: params.limit,
+          total,
+          totalPages: null,
+        },
+        nextCursor: hasMore && last ? encodeCursor({ sortKey: last.sortKey, id: last.id }) : null,
+        hasMore,
+      };
+    }
+
+    const page = params.page ?? 1;
+    const { items, total } = await this.eventModel.listUpcoming(now, page, params.limit);
+    const hasMore = page * params.limit < total && items.length > 0;
+    const last = items[items.length - 1];
     return {
       data: items.map(toPublicEvent),
       pagination: {
-        page: params.page,
+        page,
         limit: params.limit,
         total,
         totalPages: total === 0 ? 0 : Math.ceil(total / params.limit),
       },
+      nextCursor:
+        hasMore && last
+          ? encodeCursor({ sortKey: last.dateTime.toISOString(), id: last.id })
+          : null,
+      hasMore,
     };
   }
 
@@ -212,6 +247,34 @@ export class EventService {
       throw new ValidationError('minPrice must not exceed maxPrice');
     }
 
+    if (params.cursor !== undefined) {
+      const decoded = decodeCursor(params.cursor);
+      const { items, total, hasMore } = await this.eventModel.searchUpcomingByCursor(now, {
+        name: params.name,
+        venue: params.venue,
+        category: params.category,
+        dateFrom,
+        dateTo,
+        minPriceCents,
+        maxPriceCents,
+        limit: params.limit,
+        cursor: decoded,
+      });
+      const last = items[items.length - 1];
+      return {
+        data: items.map(toPublicEvent),
+        pagination: {
+          page: null,
+          limit: params.limit,
+          total,
+          totalPages: null,
+        },
+        nextCursor: hasMore && last ? encodeCursor({ sortKey: last.sortKey, id: last.id }) : null,
+        hasMore,
+      };
+    }
+
+    const page = params.page ?? 1;
     const { items, total } = await this.eventModel.searchUpcoming(now, {
       name: params.name,
       venue: params.venue,
@@ -220,18 +283,25 @@ export class EventService {
       dateTo,
       minPriceCents,
       maxPriceCents,
-      page: params.page,
+      page,
       limit: params.limit,
     });
 
+    const hasMore = page * params.limit < total && items.length > 0;
+    const last = items[items.length - 1];
     return {
       data: items.map(toPublicEvent),
       pagination: {
-        page: params.page,
+        page,
         limit: params.limit,
         total,
         totalPages: total === 0 ? 0 : Math.ceil(total / params.limit),
       },
+      nextCursor:
+        hasMore && last
+          ? encodeCursor({ sortKey: last.dateTime.toISOString(), id: last.id })
+          : null,
+      hasMore,
     };
   }
 

@@ -1,4 +1,5 @@
 import { Knex } from 'knex';
+import { DecodedCursor } from '../utils/cursor';
 import { centsToDbString, toCents } from '../utils/money';
 import { TransactionContext } from '../utils/transaction';
 
@@ -36,15 +37,21 @@ export interface PublicEvent {
 }
 
 export interface PaginationMeta {
-  page: number;
+  page: number | null;
   limit: number;
   total: number;
-  totalPages: number;
+  totalPages: number | null;
 }
 
 export interface PaginatedResult<T> {
   data: T[];
   pagination: PaginationMeta;
+  nextCursor: string | null;
+  hasMore: boolean;
+}
+
+export interface EventRecordWithSortKey extends EventRecord {
+  sortKey: string;
 }
 
 export interface CreateEventModelInput {
@@ -83,6 +90,18 @@ export interface EventSearchFilters {
   limit: number;
 }
 
+export interface EventCursorSearchFilters {
+  name?: string;
+  venue?: string;
+  category?: EventCategory;
+  dateFrom?: Date;
+  dateTo?: Date;
+  minPriceCents?: number;
+  maxPriceCents?: number;
+  limit: number;
+  cursor?: DecodedCursor;
+}
+
 export interface EventRepository {
   findById(id: string, trx?: TransactionContext): Promise<EventRecord | null>;
   findByCode(eventCode: string, trx?: TransactionContext): Promise<EventRecord | null>;
@@ -92,10 +111,19 @@ export interface EventRepository {
     page: number,
     limit: number,
   ): Promise<{ items: EventRecord[]; total: number }>;
+  listUpcomingByCursor(
+    now: Date,
+    limit: number,
+    cursor?: DecodedCursor,
+  ): Promise<{ items: EventRecordWithSortKey[]; total: number; hasMore: boolean }>;
   searchUpcoming(
     now: Date,
     filters: EventSearchFilters,
   ): Promise<{ items: EventRecord[]; total: number }>;
+  searchUpcomingByCursor(
+    now: Date,
+    filters: EventCursorSearchFilters,
+  ): Promise<{ items: EventRecordWithSortKey[]; total: number; hasMore: boolean }>;
   updateById(
     id: string,
     data: UpdateEventModelInput,
@@ -213,6 +241,84 @@ export class EventModel implements EventRepository {
     limit: number,
   ): Promise<{ items: EventRecord[]; total: number }> {
     return this.searchUpcoming(now, { page, limit });
+  }
+
+  async listUpcomingByCursor(
+    now: Date,
+    limit: number,
+    cursor?: DecodedCursor,
+  ): Promise<{ items: EventRecordWithSortKey[]; total: number; hasMore: boolean }> {
+    return this.searchUpcomingByCursor(now, { limit, cursor });
+  }
+
+  async searchUpcomingByCursor(
+    now: Date,
+    filters: EventCursorSearchFilters,
+  ): Promise<{ items: EventRecordWithSortKey[]; total: number; hasMore: boolean }> {
+    const applyFilters = (qb: Knex.QueryBuilder) => {
+      qb.whereNull('deleted_at').andWhere('date_time', '>', now);
+
+      if (filters.name) {
+        qb.andWhereRaw("name ILIKE ? ESCAPE '\\'", [`%${escapeLikePattern(filters.name)}%`]);
+      }
+      if (filters.venue) {
+        qb.andWhereRaw("venue ILIKE ? ESCAPE '\\'", [`%${escapeLikePattern(filters.venue)}%`]);
+      }
+      if (filters.category) {
+        qb.andWhere('category', filters.category);
+      }
+      if (filters.dateFrom) {
+        qb.andWhere('date_time', '>=', filters.dateFrom);
+      }
+      if (filters.dateTo) {
+        qb.andWhere('date_time', '<=', filters.dateTo);
+      }
+      if (filters.minPriceCents !== undefined) {
+        qb.andWhere('ticket_price', '>=', centsToDbString(filters.minPriceCents));
+      }
+      if (filters.maxPriceCents !== undefined) {
+        qb.andWhere('ticket_price', '<=', centsToDbString(filters.maxPriceCents));
+      }
+    };
+
+    const countResult = await this.db('events')
+      .where(applyFilters)
+      .count<{ count: string }[]>('* as count');
+    const total = Number(countResult[0]?.count ?? 0);
+
+    const rows = (await this.db<EventRow>('events')
+      .where(applyFilters)
+      .modify((qb) => {
+        if (filters.cursor) {
+          qb.andWhereRaw('(date_time, id) > (?::timestamptz, ?::uuid)', [
+            filters.cursor.sortKey,
+            filters.cursor.id,
+          ]);
+        }
+      })
+      .select(
+        '*',
+        this.db.raw(
+          'to_char(date_time AT TIME ZONE \'UTC\', \'YYYY-MM-DD"T"HH24:MI:SS.US"Z"\') as sort_key',
+        ),
+      )
+      .orderBy([
+        { column: 'date_time', order: 'asc' },
+        { column: 'id', order: 'asc' },
+      ])
+      .limit(filters.limit + 1)) as Array<EventRow & { sort_key: string }>;
+
+    const hasMore = rows.length > filters.limit;
+    const sliced = hasMore ? rows.slice(0, filters.limit) : rows;
+
+    return {
+      items: sliced.map((row) => ({
+        ...mapRow(row),
+        sortKey: row.sort_key,
+      })),
+      total,
+      hasMore,
+    };
   }
 
   async searchUpcoming(

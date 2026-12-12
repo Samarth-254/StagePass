@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { paginationQueryFields, validateExclusivePageOrCursor } from './pagination.validator';
 
 const CATEGORIES = ['concert', 'conference', 'sports', 'theatre'] as const;
 
@@ -69,33 +70,33 @@ export const updateEventSchema = z
     message: 'At least one updatable field must be provided',
   });
 
-export const listEventsQuerySchema = z.object({
-  page: z.coerce.number().int().min(1).default(1),
-  limit: z.coerce.number().int().min(1).max(100).default(20),
-});
+export const listEventsQuerySchema = z
+  .object(paginationQueryFields)
+  .superRefine(validateExclusivePageOrCursor);
 
-export const searchEventsQuerySchema = z.object({
-  name: z.string().trim().min(1).optional(),
-  venue: z.string().trim().min(1).optional(),
-  category: z
-    .string()
-    .trim()
-    .toLowerCase()
-    .pipe(z.enum(CATEGORIES))
-    .optional(),
-  dateFrom: z
-    .string()
-    .datetime({ offset: true, message: 'dateFrom must be ISO 8601 with timezone offset' })
-    .optional(),
-  dateTo: z
-    .string()
-    .datetime({ offset: true, message: 'dateTo must be ISO 8601 with timezone offset' })
-    .optional(),
-  minPrice: z.coerce.number().finite().min(0).refine(hasMaxTwoDecimals, 'Max 2 decimals').optional(),
-  maxPrice: z.coerce.number().finite().min(0).refine(hasMaxTwoDecimals, 'Max 2 decimals').optional(),
-  page: z.coerce.number().int().min(1).default(1),
-  limit: z.coerce.number().int().min(1).max(100).default(20),
-});
+export const searchEventsQuerySchema = z
+  .object({
+    name: z.string().trim().min(1).optional(),
+    venue: z.string().trim().min(1).optional(),
+    category: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .pipe(z.enum(CATEGORIES))
+      .optional(),
+    dateFrom: z
+      .string()
+      .datetime({ offset: true, message: 'dateFrom must be ISO 8601 with timezone offset' })
+      .optional(),
+    dateTo: z
+      .string()
+      .datetime({ offset: true, message: 'dateTo must be ISO 8601 with timezone offset' })
+      .optional(),
+    minPrice: z.coerce.number().finite().min(0).refine(hasMaxTwoDecimals, 'Max 2 decimals').optional(),
+    maxPrice: z.coerce.number().finite().min(0).refine(hasMaxTwoDecimals, 'Max 2 decimals').optional(),
+    ...paginationQueryFields,
+  })
+  .superRefine(validateExclusivePageOrCursor);
 
 export const addSeatsSchema = z
   .object({

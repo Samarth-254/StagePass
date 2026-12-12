@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { paginationQueryFields, validateExclusivePageOrCursor } from './pagination.validator';
 
 export const bookTicketsSchema = z
   .object({
@@ -36,7 +37,6 @@ export const bookingIdParamSchema = z.object({
   id: z.string().uuid('Invalid booking ID'),
 });
 
-export const myBookingsQuerySchema = z.object({
-  page: z.coerce.number().int().min(1).default(1),
-  limit: z.coerce.number().int().min(1).max(100).default(20),
-});
+export const myBookingsQuerySchema = z
+  .object(paginationQueryFields)
+  .superRefine(validateExclusivePageOrCursor);

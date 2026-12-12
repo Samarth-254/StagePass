@@ -2,6 +2,7 @@ import { ConflictError, NotFoundError } from '../errors/AppError';
 import { BookingRepository, BookingStatus } from '../models/booking.model';
 import { EventRepository, PaginatedResult } from '../models/event.model';
 import { Clock } from '../utils/clock';
+import { decodeCursor, encodeCursor } from '../utils/cursor';
 import { centsToNumber, multiplyCents } from '../utils/money';
 import { TransactionManager } from '../utils/transaction';
 import { EmailService } from './email.service';
@@ -212,43 +213,87 @@ export class BookingService {
 
   async getMyBookings(
     userId: string,
-    params: { page: number; limit: number },
+    params: { page?: number; limit: number; cursor?: string },
   ): Promise<PaginatedResult<PublicBooking>> {
     const now = this.clock.now();
-    const { items, total } = await this.bookingModel.findByUserId(
-      userId,
-      params.page,
-      params.limit,
-    );
+    const mapBooking = (item: {
+      id: string;
+      eventId: string;
+      userId: string;
+      tickets: number;
+      totalPriceCents: number;
+      status: 'confirmed' | 'cancelled';
+      bookedAt: Date;
+      cancelledAt: Date | null;
+      event: {
+        id: string;
+        name: string;
+        eventCode: string;
+        venue: string;
+        dateTime: Date;
+        imageUrl: string | null;
+        description: string | null;
+      };
+    }): PublicBooking => ({
+      id: item.id,
+      eventId: item.eventId,
+      userId: item.userId,
+      tickets: item.tickets,
+      totalPrice: centsToNumber(item.totalPriceCents),
+      status: item.status,
+      bookedAt: item.bookedAt.toISOString(),
+      cancelledAt: item.cancelledAt ? item.cancelledAt.toISOString() : null,
+      canCancel: item.status === 'confirmed' && item.event.dateTime.getTime() > now.getTime(),
+      event: {
+        id: item.event.id,
+        name: item.event.name,
+        eventCode: item.event.eventCode,
+        venue: item.event.venue,
+        dateTime: item.event.dateTime.toISOString(),
+        imageUrl: item.event.imageUrl,
+        description: item.event.description,
+      },
+    });
+
+    if (params.cursor !== undefined) {
+      const decoded = decodeCursor(params.cursor);
+      const { items, total, hasMore } = await this.bookingModel.findByUserIdByCursor(
+        userId,
+        params.limit,
+        decoded,
+      );
+      const last = items[items.length - 1];
+      return {
+        data: items.map(mapBooking),
+        pagination: {
+          page: null,
+          limit: params.limit,
+          total,
+          totalPages: null,
+        },
+        nextCursor: hasMore && last ? encodeCursor({ sortKey: last.sortKey, id: last.id }) : null,
+        hasMore,
+      };
+    }
+
+    const page = params.page ?? 1;
+    const { items, total } = await this.bookingModel.findByUserId(userId, page, params.limit);
+    const hasMore = page * params.limit < total && items.length > 0;
+    const last = items[items.length - 1];
 
     return {
-      data: items.map((item) => ({
-        id: item.id,
-        eventId: item.eventId,
-        userId: item.userId,
-        tickets: item.tickets,
-        totalPrice: centsToNumber(item.totalPriceCents),
-        status: item.status,
-        bookedAt: item.bookedAt.toISOString(),
-        cancelledAt: item.cancelledAt ? item.cancelledAt.toISOString() : null,
-        canCancel:
-          item.status === 'confirmed' && item.event.dateTime.getTime() > now.getTime(),
-        event: {
-          id: item.event.id,
-          name: item.event.name,
-          eventCode: item.event.eventCode,
-          venue: item.event.venue,
-          dateTime: item.event.dateTime.toISOString(),
-          imageUrl: item.event.imageUrl,
-          description: item.event.description,
-        },
-      })),
+      data: items.map(mapBooking),
       pagination: {
-        page: params.page,
+        page,
         limit: params.limit,
         total,
         totalPages: total === 0 ? 0 : Math.ceil(total / params.limit),
       },
+      nextCursor:
+        hasMore && last
+          ? encodeCursor({ sortKey: last.bookedAt.toISOString(), id: last.id })
+          : null,
+      hasMore,
     };
   }
 

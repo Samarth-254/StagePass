@@ -13,8 +13,12 @@ export class EventController {
   }
 
   async list(req: Request, res: Response): Promise<void> {
-    const { page, limit } = req.query as unknown as { page: number; limit: number };
-    const result = await this.eventService.listEvents({ page, limit });
+    const { page, limit, cursor } = req.query as unknown as {
+      page?: number;
+      limit: number;
+      cursor?: string;
+    };
+    const result = await this.eventService.listEvents({ page, limit, cursor });
     res.status(200).json(result);
   }
 

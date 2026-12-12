@@ -1,4 +1,5 @@
 import { Knex } from 'knex';
+import { DecodedCursor } from '../utils/cursor';
 import { centsToDbString, toCents } from '../utils/money';
 import { TransactionContext } from '../utils/transaction';
 
@@ -32,6 +33,10 @@ export interface BookingWithEventRecord extends BookingRecord {
   event: BookingEventSummary;
 }
 
+export interface BookingWithEventAndSortKey extends BookingWithEventRecord {
+  sortKey: string;
+}
+
 export interface CreateBookingModelInput {
   userId: string;
   eventId: string;
@@ -59,6 +64,11 @@ export interface BookingRepository {
     page: number,
     limit: number,
   ): Promise<{ items: BookingWithEventRecord[]; total: number }>;
+  findByUserIdByCursor(
+    userId: string,
+    limit: number,
+    cursor?: DecodedCursor,
+  ): Promise<{ items: BookingWithEventAndSortKey[]; total: number; hasMore: boolean }>;
   findByIdForUserForUpdate(
     id: string,
     userId: string,
@@ -197,6 +207,77 @@ export class BookingModel implements BookingRepository {
         },
       })),
       total,
+    };
+  }
+
+  async findByUserIdByCursor(
+    userId: string,
+    limit: number,
+    cursor?: DecodedCursor,
+  ): Promise<{ items: BookingWithEventAndSortKey[]; total: number; hasMore: boolean }> {
+    const countResult = await this.db('bookings')
+      .where({ user_id: userId })
+      .count<{ count: string }[]>('* as count');
+    const total = Number(countResult[0]?.count ?? 0);
+
+    const rows = (await this.db('bookings as b')
+      .join('events as e', 'b.event_id', 'e.id')
+      .where('b.user_id', userId)
+      .modify((qb) => {
+        if (cursor) {
+          qb.andWhereRaw('(b.booked_at, b.id) < (?::timestamptz, ?::uuid)', [
+            cursor.sortKey,
+            cursor.id,
+          ]);
+        }
+      })
+      .select(
+        'b.id',
+        'b.user_id',
+        'b.event_id',
+        'b.tickets',
+        'b.total_price',
+        'b.status',
+        'b.booked_at',
+        'b.cancelled_at',
+        'b.attendee_name',
+        'b.attendee_email',
+        'b.attendee_phone',
+        'e.name as event_name',
+        'e.event_code as event_code',
+        'e.venue as event_venue',
+        'e.date_time as event_date_time',
+        'e.image_url as event_image_url',
+        'e.description as event_description',
+        this.db.raw(
+          'to_char(b.booked_at AT TIME ZONE \'UTC\', \'YYYY-MM-DD"T"HH24:MI:SS.US"Z"\') as sort_key',
+        ),
+      )
+      .orderBy([
+        { column: 'b.booked_at', order: 'desc' },
+        { column: 'b.id', order: 'desc' },
+      ])
+      .limit(limit + 1)) as Array<BookingWithEventRow & { sort_key: string }>;
+
+    const hasMore = rows.length > limit;
+    const sliced = hasMore ? rows.slice(0, limit) : rows;
+
+    return {
+      items: sliced.map((row) => ({
+        ...mapRow(row),
+        sortKey: row.sort_key,
+        event: {
+          id: row.event_id,
+          name: row.event_name,
+          eventCode: row.event_code,
+          venue: row.event_venue,
+          dateTime: new Date(row.event_date_time),
+          imageUrl: row.event_image_url ?? null,
+          description: row.event_description ?? null,
+        },
+      })),
+      total,
+      hasMore,
     };
   }
 

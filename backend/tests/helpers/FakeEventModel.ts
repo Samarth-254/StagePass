@@ -1,11 +1,14 @@
 import { randomUUID } from 'crypto';
 import {
   CreateEventModelInput,
+  EventCursorSearchFilters,
   EventRecord,
+  EventRecordWithSortKey,
   EventRepository,
   EventSearchFilters,
   UpdateEventModelInput,
 } from '../../src/models/event.model';
+import { DecodedCursor } from '../../src/utils/cursor';
 import { TransactionContext } from '../../src/utils/transaction';
 
 /**
@@ -62,6 +65,61 @@ export class FakeEventModel implements EventRepository {
     return {
       items: matching.slice(offset, offset + limit),
       total: matching.length,
+    };
+  }
+
+  async listUpcomingByCursor(
+    now: Date,
+    limit: number,
+    cursor?: DecodedCursor,
+  ): Promise<{ items: EventRecordWithSortKey[]; total: number; hasMore: boolean }> {
+    return this.searchUpcomingByCursor(now, { limit, cursor });
+  }
+
+  async searchUpcomingByCursor(
+    now: Date,
+    filters: EventCursorSearchFilters,
+  ): Promise<{ items: EventRecordWithSortKey[]; total: number; hasMore: boolean }> {
+    const matching = this.events
+      .filter((e) => {
+        if (e.deletedAt !== null || e.dateTime.getTime() <= now.getTime()) return false;
+        if (filters.name && !e.name.toLowerCase().includes(filters.name.toLowerCase())) return false;
+        if (filters.venue && !e.venue.toLowerCase().includes(filters.venue.toLowerCase()))
+          return false;
+        if (filters.category && e.category !== filters.category) return false;
+        if (filters.dateFrom && e.dateTime.getTime() < filters.dateFrom.getTime()) return false;
+        if (filters.dateTo && e.dateTime.getTime() > filters.dateTo.getTime()) return false;
+        if (
+          filters.minPriceCents !== undefined &&
+          e.ticketPriceCents < filters.minPriceCents
+        )
+          return false;
+        if (
+          filters.maxPriceCents !== undefined &&
+          e.ticketPriceCents > filters.maxPriceCents
+        )
+          return false;
+        return true;
+      })
+      .sort((a, b) => a.dateTime.getTime() - b.dateTime.getTime() || a.id.localeCompare(b.id));
+
+    const afterCursor = filters.cursor
+      ? matching.filter((e) => {
+          const cursorMs = new Date(filters.cursor!.sortKey).getTime();
+          const evMs = e.dateTime.getTime();
+          return evMs > cursorMs || (evMs === cursorMs && e.id > filters.cursor!.id);
+        })
+      : matching;
+
+    const hasMore = afterCursor.length > filters.limit;
+    const sliced = afterCursor.slice(0, filters.limit);
+    return {
+      items: sliced.map((e) => ({
+        ...e,
+        sortKey: e.dateTime.toISOString(),
+      })),
+      total: matching.length,
+      hasMore,
     };
   }
 

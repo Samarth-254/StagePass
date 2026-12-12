@@ -48,8 +48,16 @@ export class BookingController {
   }
 
   async getMyBookings(req: Request, res: Response): Promise<void> {
-    const { page, limit } = req.query as unknown as { page: number; limit: number };
-    const result = await this.bookingService.getMyBookings(req.user!.id, { page, limit });
+    const { page, limit, cursor } = req.query as unknown as {
+      page?: number;
+      limit: number;
+      cursor?: string;
+    };
+    const result = await this.bookingService.getMyBookings(req.user!.id, {
+      page,
+      limit,
+      cursor,
+    });
     res.status(200).json(result);
   }
 

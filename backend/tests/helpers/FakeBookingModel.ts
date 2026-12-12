@@ -2,9 +2,11 @@ import { randomUUID } from 'crypto';
 import {
   BookingRecord,
   BookingRepository,
+  BookingWithEventAndSortKey,
   BookingWithEventRecord,
   CreateBookingModelInput,
 } from '../../src/models/booking.model';
+import { DecodedCursor } from '../../src/utils/cursor';
 import { TransactionContext } from '../../src/utils/transaction';
 import { FakeEventModel } from './FakeEventModel';
 
@@ -76,6 +78,46 @@ export class FakeBookingModel implements BookingRepository {
     });
 
     return { items, total: matching.length };
+  }
+
+  async findByUserIdByCursor(
+    userId: string,
+    limit: number,
+    cursor?: DecodedCursor,
+  ): Promise<{ items: BookingWithEventAndSortKey[]; total: number; hasMore: boolean }> {
+    const matching = this.bookings
+      .filter((b) => b.userId === userId)
+      .sort((a, b) => b.bookedAt.getTime() - a.bookedAt.getTime() || b.id.localeCompare(a.id));
+
+    const afterCursor = cursor
+      ? matching.filter((b) => {
+          const cursorMs = new Date(cursor.sortKey).getTime();
+          const bMs = b.bookedAt.getTime();
+          return bMs < cursorMs || (bMs === cursorMs && b.id < cursor.id);
+        })
+      : matching;
+
+    const hasMore = afterCursor.length > limit;
+    const slice = afterCursor.slice(0, limit);
+
+    const items: BookingWithEventAndSortKey[] = slice.map((b) => {
+      const event = this.eventModel.events.find((e) => e.id === b.eventId)!;
+      return {
+        ...b,
+        sortKey: b.bookedAt.toISOString(),
+        event: {
+          id: event.id,
+          name: event.name,
+          eventCode: event.eventCode,
+          venue: event.venue,
+          dateTime: event.dateTime,
+          imageUrl: event.imageUrl,
+          description: event.description,
+        },
+      };
+    });
+
+    return { items, total: matching.length, hasMore };
   }
 
   async findByIdForUserForUpdate(
