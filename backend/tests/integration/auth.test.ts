@@ -32,6 +32,7 @@ describe('Auth endpoints (/api/auth)', () => {
           id: expect.any(String),
           name: 'Alice Example',
           email: 'alice@example.com',
+          phone: null,
           role: 'user',
         },
       });
@@ -108,6 +109,7 @@ describe('Auth endpoints (/api/auth)', () => {
           id: expect.any(String),
           name: 'Bob',
           email: 'bob@example.com',
+          phone: null,
           role: 'user',
         },
       });
