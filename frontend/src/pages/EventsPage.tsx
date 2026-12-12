@@ -15,6 +15,7 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { Pagination } from '../components/ui/Pagination';
 import { EventCardSkeleton } from '../components/ui/Skeleton';
 import { useToast } from '../components/ui/Toast';
+import { useAuth } from '../context/AuthContext';
 import { useBookEvent } from '../hooks/useBookEvent';
 import { useDebounce } from '../hooks/useDebounce';
 import { useEvents } from '../hooks/useEvents';
@@ -29,6 +30,7 @@ export function EventsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const { showToast } = useToast();
+  const { user, updateUser } = useAuth();
   const bookMutation = useBookEvent();
 
   const [selectedEvent, setSelectedEvent] = useState<EventItem | null>(null);
@@ -166,6 +168,9 @@ export function EventsPage() {
       });
       setSelectedEvent(null);
       setConfirmedBooking({ booking: res.booking, attendee });
+      if (attendee.phone && user && user.phone !== attendee.phone) {
+        updateUser({ ...user, phone: attendee.phone });
+      }
       setShowPoppers(true);
       window.setTimeout(() => setShowPoppers(false), 5000);
     } catch (err) {

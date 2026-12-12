@@ -14,6 +14,11 @@ export function Input({ label, error, id, className = '', ...props }: InputProps
     <div className="space-y-1.5">
       <label htmlFor={inputId} className="block text-xs font-semibold text-slate-700">
         {label}
+        {props.required && (
+          <span aria-hidden="true" className="ml-0.5 text-rose-600">
+            *
+          </span>
+        )}
       </label>
       <input
         id={inputId}

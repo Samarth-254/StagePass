@@ -59,12 +59,12 @@ export function BookModal({
       setTickets(1);
       setName(auth?.user?.name ?? '');
       setEmail(auth?.user?.email ?? '');
-      setPhone('');
+      setPhone(auth?.user?.phone ?? '');
       setOtpCode('');
       setOtpError(null);
       setErrors({});
     }
-  }, [isOpen, event?.id, auth?.user?.name, auth?.user?.email]);
+  }, [isOpen, event?.id, auth?.user?.name, auth?.user?.email, auth?.user?.phone]);
 
   if (!event) {
     return null;
@@ -170,6 +170,7 @@ export function BookModal({
             <Input
               label="Full name"
               type="text"
+              required
               placeholder="Aarav Sharma"
               value={name}
               disabled={busy}
@@ -180,6 +181,7 @@ export function BookModal({
               <Input
                 label="Email address"
                 type="email"
+                required
                 placeholder="you@example.com"
                 value={email}
                 disabled={busy}
@@ -189,6 +191,7 @@ export function BookModal({
               <Input
                 label="Phone number"
                 type="tel"
+                required
                 placeholder="9876543210"
                 value={phone}
                 disabled={busy}

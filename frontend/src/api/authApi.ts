@@ -12,8 +12,8 @@ export const authApi = {
     return data;
   },
 
-  async updateProfile(name: string): Promise<RegisterResponse> {
-    const { data } = await httpClient.patch<RegisterResponse>('/auth/profile', { name });
+  async updateProfile(payload: { name?: string; phone?: string | null }): Promise<RegisterResponse> {
+    const { data } = await httpClient.patch<RegisterResponse>('/auth/profile', payload);
     return data;
   },
 };

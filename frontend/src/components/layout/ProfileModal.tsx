@@ -17,13 +17,19 @@ export function ProfileModal({ isOpen, onClose }: ProfileModalProps) {
   const { user, updateUser } = useAuth();
   const { showToast } = useToast();
   const [name, setName] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [phone, setPhone] = useState('');
+  const [nameError, setNameError] = useState<string | null>(null);
+  const [phoneError, setPhoneError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
     if (isOpen && user) {
       setName(user.name);
-      setError(null);
+      setPhone(user.phone ?? '');
+      setNameError(null);
+      setPhoneError(null);
+      setFormError(null);
     }
   }, [isOpen, user]);
 
@@ -31,27 +37,43 @@ export function ProfileModal({ isOpen, onClose }: ProfileModalProps) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
+    setNameError(null);
+    setPhoneError(null);
+    setFormError(null);
 
-    const trimmed = name.trim();
-    if (trimmed.length < 2 || trimmed.length > 100) {
-      setError('Name must be between 2 and 100 characters.');
-      return;
+    const trimmedName = name.trim();
+    const trimmedPhone = phone.trim();
+    let hasError = false;
+
+    if (trimmedName.length < 2 || trimmedName.length > 100) {
+      setNameError('Name must be between 2 and 100 characters.');
+      hasError = true;
     }
 
-    if (trimmed === user.name) {
+    if (trimmedPhone && !/^[0-9+\-\s]{7,20}$/.test(trimmedPhone)) {
+      setPhoneError('Enter a valid phone number (7-20 digits).');
+      hasError = true;
+    }
+
+    if (hasError) return;
+
+    const normalizedPhone = trimmedPhone || null;
+    if (trimmedName === user.name && normalizedPhone === (user.phone ?? null)) {
       onClose();
       return;
     }
 
     setIsSaving(true);
     try {
-      const res = await authApi.updateProfile(trimmed);
+      const res = await authApi.updateProfile({
+        name: trimmedName,
+        phone: normalizedPhone,
+      });
       updateUser(res.user);
       showToast('Profile updated.', 'success');
       onClose();
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : 'Failed to update profile.');
+      setFormError(err instanceof ApiClientError ? err.message : 'Failed to update profile.');
     } finally {
       setIsSaving(false);
     }
@@ -73,13 +95,32 @@ export function ProfileModal({ isOpen, onClose }: ProfileModalProps) {
           </Badge>
         </div>
 
+        {formError && (
+          <div
+            role="alert"
+            className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700"
+          >
+            {formError}
+          </div>
+        )}
+
         <Input
           label="Full name"
           type="text"
           value={name}
           disabled={isSaving}
           onChange={(e) => setName(e.target.value)}
-          error={error ?? undefined}
+          error={nameError ?? undefined}
+        />
+
+        <Input
+          label="Phone number"
+          type="tel"
+          placeholder="e.g. 9876543210"
+          value={phone}
+          disabled={isSaving}
+          onChange={(e) => setPhone(e.target.value)}
+          error={phoneError ?? undefined}
         />
 
         <div className="space-y-1.5">
