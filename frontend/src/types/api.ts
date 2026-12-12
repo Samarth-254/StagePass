@@ -14,13 +14,15 @@ export interface ApiErrorResponse {
 }
 
 export interface PaginationMeta {
-  page: number;
+  page: number | null;
   limit: number;
   total: number;
-  totalPages: number;
+  totalPages: number | null;
 }
 
 export interface PaginatedResponse<T> {
   data: T[];
   pagination: PaginationMeta;
+  nextCursor?: string | null;
+  hasMore?: boolean;
 }

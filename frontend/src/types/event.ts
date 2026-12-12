@@ -38,4 +38,5 @@ export interface EventSearchParams {
   maxPrice?: number;
   page?: number;
   limit?: number;
+  cursor?: string;
 }

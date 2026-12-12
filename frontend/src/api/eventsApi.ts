@@ -15,6 +15,13 @@ export const eventsApi = {
     return data;
   },
 
+  async listByCursor(cursor?: string, limit = 20): Promise<PaginatedResponse<EventItem>> {
+    const { data } = await httpClient.get<PaginatedResponse<EventItem>>('/events', {
+      params: cursor ? { cursor, limit } : { limit },
+    });
+    return data;
+  },
+
   async search(params: EventSearchParams): Promise<PaginatedResponse<EventItem>> {
     const cleanParams = Object.fromEntries(
       Object.entries(params).filter(([, v]) => v !== undefined && v !== ''),

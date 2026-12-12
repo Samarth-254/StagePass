@@ -43,6 +43,13 @@ export const bookingsApi = {
     return data;
   },
 
+  async getMyBookingsByCursor(cursor?: string, limit = 20): Promise<PaginatedResponse<BookingItem>> {
+    const { data } = await httpClient.get<PaginatedResponse<BookingItem>>('/bookings/me', {
+      params: cursor ? { cursor, limit } : { limit },
+    });
+    return data;
+  },
+
   async cancel(bookingId: string): Promise<BookingResponse> {
     const { data } = await httpClient.post<BookingResponse>(`/bookings/${bookingId}/cancel`);
     return data;
