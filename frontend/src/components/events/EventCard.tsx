@@ -59,8 +59,21 @@ export function EventCard({ event, onSelect, onBook }: EventCardProps) {
   return (
     <article
       onClick={() => onSelect(event)}
-      className="group flex cursor-pointer flex-col justify-between overflow-hidden rounded-2xl bg-white ring-1 ring-slate-200/90 shadow-xs transition-all duration-200 hover:-translate-y-1 hover:shadow-lg"
+      className={`group relative flex cursor-pointer flex-col justify-between overflow-hidden rounded-2xl bg-white ring-1 ring-slate-200/90 shadow-xs transition-all duration-200 hover:-translate-y-1 hover:shadow-lg ${
+        status === 'SOLD_OUT' ? 'grayscale-[40%]' : ''
+      }`}
     >
+      {status === 'SOLD_OUT' && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-slate-900/35 backdrop-blur-[1px]"
+        >
+          <span className="-rotate-6 rounded-xl border-2 border-white/90 bg-red-600/95 px-5 py-2 font-display text-base font-extrabold uppercase tracking-[0.2em] text-white shadow-xl">
+            Sold Out
+          </span>
+        </div>
+      )}
+
       <div>
         <div className="relative h-48 w-full overflow-hidden">
           <EventArtwork

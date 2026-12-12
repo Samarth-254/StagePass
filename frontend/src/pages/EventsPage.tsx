@@ -252,6 +252,16 @@ export function EventsPage() {
                     onClick={() => setDetailEvent(leadEvent)}
                     className="group relative flex cursor-pointer flex-col justify-between overflow-hidden rounded-2xl bg-white ring-1 ring-slate-200/90 shadow-sm transition-shadow hover:shadow-lg lg:col-span-7"
                   >
+                    {getEventStatus(leadEvent) === 'SOLD_OUT' && (
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-slate-900/40 backdrop-blur-[1px]"
+                      >
+                        <span className="-rotate-6 rounded-xl border-2 border-white/90 bg-red-600/95 px-6 py-2.5 font-display text-lg font-extrabold uppercase tracking-[0.2em] text-white shadow-2xl">
+                          Sold Out
+                        </span>
+                      </div>
+                    )}
                     <div className="relative h-64 w-full sm:h-72">
                       <EventArtwork
                         category={leadEvent.category}
@@ -302,8 +312,20 @@ export function EventsPage() {
                         <article
                           key={ev.id}
                           onClick={() => setDetailEvent(ev)}
-                          className="group flex flex-1 cursor-pointer overflow-hidden rounded-2xl bg-white ring-1 ring-slate-200/90 shadow-xs transition-shadow hover:shadow-md"
+                          className={`group relative flex flex-1 cursor-pointer overflow-hidden rounded-2xl bg-white ring-1 ring-slate-200/90 shadow-xs transition-shadow hover:shadow-md ${
+                            status === 'SOLD_OUT' ? 'grayscale-[40%]' : ''
+                          }`}
                         >
+                          {status === 'SOLD_OUT' && (
+                            <div
+                              aria-hidden="true"
+                              className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-slate-900/35 backdrop-blur-[1px]"
+                            >
+                              <span className="-rotate-6 rounded-xl border-2 border-white/90 bg-red-600/95 px-4 py-1.5 font-display text-sm font-extrabold uppercase tracking-[0.2em] text-white shadow-xl">
+                                Sold Out
+                              </span>
+                            </div>
+                          )}
                           <div className="relative w-32 shrink-0 sm:w-36">
                             <EventArtwork
                               category={ev.category}
