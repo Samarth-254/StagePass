@@ -63,9 +63,7 @@ export function Navbar() {
               to={homePath}
               className="flex items-center gap-2.5 rounded-lg text-lg font-extrabold tracking-tight text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
             >
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-rose-600 text-sm font-extrabold text-white shadow-xs">
-                S
-              </span>
+              <img src="/favicon.svg" alt="" className="h-8 w-8 rounded-lg shadow-xs" />
               <span className="font-display">
                 Stage<span className="text-rose-600">Pass</span>
               </span>

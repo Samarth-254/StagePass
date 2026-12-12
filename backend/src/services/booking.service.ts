@@ -137,8 +137,12 @@ export class BookingService {
     const passCode = booking.id.slice(0, 8).toUpperCase();
     const eventName = booking.event?.name ?? 'Event';
     const eventVenue = booking.event?.venue ?? '';
-    const eventDate = booking.event?.dateTime
-      ? new Date(booking.event.dateTime).toUTCString()
+    const eventDateIst = booking.event?.dateTime
+      ? `${new Intl.DateTimeFormat('en-IN', {
+          timeZone: 'Asia/Kolkata',
+          dateStyle: 'medium',
+          timeStyle: 'short',
+        }).format(new Date(booking.event.dateTime))} IST`
       : '';
     const totalFormatted = `INR ${booking.totalPrice.toFixed(2)}`;
 
@@ -157,13 +161,13 @@ export class BookingService {
               <div style="background: #f8fafc; border-radius: 10px; padding: 16px; font-size: 14px; color: #1e293b;">
                 <p style="margin: 4px 0;"><strong>Pass Reference:</strong> #${passCode}</p>
                 <p style="margin: 4px 0;"><strong>Venue:</strong> ${eventVenue}</p>
-                <p style="margin: 4px 0;"><strong>Date (UTC):</strong> ${eventDate}</p>
+                <p style="margin: 4px 0;"><strong>Date &amp; Time (IST):</strong> ${eventDateIst}</p>
                 <p style="margin: 4px 0;"><strong>Tickets:</strong> ${booking.tickets}</p>
                 <p style="margin: 4px 0;"><strong>Total Paid:</strong> ${totalFormatted}</p>
               </div>
             </div>
           `,
-          textContent: `Booking Confirmed (#${passCode}) for ${eventName} at ${eventVenue}. Tickets: ${booking.tickets}, Total: ${totalFormatted}.`,
+          textContent: `Booking Confirmed (#${passCode}) for ${eventName} at ${eventVenue} on ${eventDateIst}. Tickets: ${booking.tickets}, Total: ${totalFormatted}.`,
         })
         .catch((err) => console.error('Failed to send user booking confirmation email:', err));
     }
@@ -181,6 +185,7 @@ export class BookingService {
               </p>
               <div style="background: #f8fafc; border-radius: 10px; padding: 16px; font-size: 14px; color: #1e293b;">
                 <p style="margin: 4px 0;"><strong>Pass Reference:</strong> #${passCode}</p>
+                <p style="margin: 4px 0;"><strong>Date &amp; Time (IST):</strong> ${eventDateIst}</p>
                 <p style="margin: 4px 0;"><strong>Attendee:</strong> ${attendee?.name ?? 'N/A'} (${attendee?.email ?? 'N/A'})</p>
                 <p style="margin: 4px 0;"><strong>Phone:</strong> ${attendee?.phone ?? 'N/A'}</p>
                 <p style="margin: 4px 0;"><strong>Tickets:</strong> ${booking.tickets}</p>
@@ -188,7 +193,7 @@ export class BookingService {
               </div>
             </div>
           `,
-          textContent: `New Booking #${passCode} for ${eventName}: ${booking.tickets} tickets (${totalFormatted}) by ${attendee?.name ?? 'User'} (${attendee?.email ?? ''}).`,
+          textContent: `New Booking #${passCode} for ${eventName} (${eventDateIst}): ${booking.tickets} tickets (${totalFormatted}) by ${attendee?.name ?? 'User'} (${attendee?.email ?? ''}).`,
         })
         .catch((err) => console.error('Failed to send admin booking notification email:', err));
     }
