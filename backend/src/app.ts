@@ -32,7 +32,12 @@ export function createApp(deps: AppDependencies): Express {
   const app = express();
 
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
-  app.use(cors({ origin: deps.corsOrigin }));
+  app.use(
+    cors({
+      origin: deps.corsOrigin,
+      allowedHeaders: ['Content-Type', 'Authorization', 'Idempotency-Key'],
+    }),
+  );
   const defaultJsonParser = express.json({ limit: '10kb' });
   const importConfirmJsonParser = express.json({ limit: '256kb' });
   app.use((req, res, next) => {

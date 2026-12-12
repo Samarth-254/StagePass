@@ -1,10 +1,12 @@
-import { ConflictError, NotFoundError } from '../errors/AppError';
+import crypto from 'node:crypto';
+import { AppError, ConflictError, NotFoundError, ValidationError } from '../errors/AppError';
 import { BookingRepository, BookingStatus } from '../models/booking.model';
 import { EventRepository, PaginatedResult } from '../models/event.model';
+import { IdempotencyRepository } from '../models/idempotency.model';
 import { Clock } from '../utils/clock';
 import { decodeCursor, encodeCursor } from '../utils/cursor';
 import { centsToNumber, multiplyCents } from '../utils/money';
-import { TransactionManager } from '../utils/transaction';
+import { TransactionContext, TransactionManager } from '../utils/transaction';
 import { EmailService } from './email.service';
 import { OtpService } from './otp.service';
 
@@ -48,7 +50,77 @@ export class BookingService {
     private readonly otpService?: OtpService,
     private readonly adminNotificationEmail?: string,
     private readonly userProfileUpdater?: UserProfilePhoneUpdater,
+    private readonly idempotencyModel?: IdempotencyRepository,
   ) {}
+
+  private async executeBookingTx(
+    trx: TransactionContext,
+    userId: string,
+    eventId: string,
+    tickets: number,
+    attendee: { name?: string; email?: string; phone?: string } | undefined,
+    now: Date,
+  ): Promise<PublicBooking> {
+    const updatedEvent = await this.eventModel.decrementSeatsIfAvailable(
+      eventId,
+      tickets,
+      now,
+      trx,
+    );
+
+    if (!updatedEvent) {
+      const event = await this.eventModel.findById(eventId, trx);
+      if (!event) {
+        throw new NotFoundError('Event not found', undefined, 'EVENT_NOT_FOUND');
+      }
+      if (event.dateTime.getTime() <= now.getTime()) {
+        throw new ConflictError(
+          'Cannot book tickets for an event that has already started',
+          undefined,
+          'EVENT_ALREADY_STARTED',
+        );
+      }
+      throw new ConflictError(
+        `Only ${event.seatsAvailable} seats available`,
+        undefined,
+        'INSUFFICIENT_SEATS',
+      );
+    }
+
+    const totalPriceCents = multiplyCents(updatedEvent.ticketPriceCents, tickets);
+    const booking = await this.bookingModel.create(
+      {
+        userId,
+        eventId,
+        tickets,
+        totalPriceCents,
+        attendeeName: attendee?.name ?? null,
+        attendeeEmail: attendee?.email ?? null,
+        attendeePhone: attendee?.phone ?? null,
+        now,
+      },
+      trx,
+    );
+
+    return {
+      id: booking.id,
+      eventId: booking.eventId,
+      userId: booking.userId,
+      tickets: booking.tickets,
+      totalPrice: centsToNumber(booking.totalPriceCents),
+      status: booking.status,
+      bookedAt: booking.bookedAt.toISOString(),
+      event: {
+        id: updatedEvent.id,
+        name: updatedEvent.name,
+        eventCode: updatedEvent.eventCode,
+        venue: updatedEvent.venue,
+        dateTime: updatedEvent.dateTime.toISOString(),
+        imageUrl: updatedEvent.imageUrl,
+        description: updatedEvent.description,
+      },
+    };
+  }
 
   async bookTickets(
     userId: string,
@@ -56,6 +128,25 @@ export class BookingService {
     tickets: number,
     attendee?: { name?: string; email?: string; phone?: string; verificationToken?: string },
   ): Promise<PublicBooking> {
+    const { booking } = await this.bookTicketsIdempotent(userId, eventId, tickets, attendee);
+    return booking;
+  }
+
+  async bookTicketsIdempotent(
+    userId: string,
+    eventId: string,
+    tickets: number,
+    attendee?: { name?: string; email?: string; phone?: string; verificationToken?: string },
+    idempotencyKey?: string,
+  ): Promise<{ booking: PublicBooking; replayed: boolean }> {
+    if (idempotencyKey !== undefined) {
+      if (!/^[A-Za-z0-9_.:-]{8,128}$/.test(idempotencyKey)) {
+        throw new ValidationError(
+          'Idempotency-Key must be 8 to 128 characters of [A-Za-z0-9_.:-]',
+        );
+      }
+    }
+
     if (attendee?.verificationToken && attendee.email && this.otpService) {
       this.otpService.assertValidVerificationToken(
         attendee.verificationToken,
@@ -66,80 +157,102 @@ export class BookingService {
     }
 
     const now = this.clock.now();
+    const requestHash =
+      idempotencyKey !== undefined
+        ? crypto.createHash('sha256').update(`${eventId}:${tickets}`).digest('hex')
+        : null;
 
-    const createdBooking = await this.txManager.run(async (trx) => {
-      const updatedEvent = await this.eventModel.decrementSeatsIfAvailable(
-        eventId,
-        tickets,
-        now,
-        trx,
-      );
-
-      if (!updatedEvent) {
-        const event = await this.eventModel.findById(eventId, trx);
-        if (!event) {
-          throw new NotFoundError('Event not found', undefined, 'EVENT_NOT_FOUND');
-        }
-        if (event.dateTime.getTime() <= now.getTime()) {
-          throw new ConflictError(
-            'Cannot book tickets for an event that has already started',
-            undefined,
-            'EVENT_ALREADY_STARTED',
-          );
-        }
-        throw new ConflictError(
-          `Only ${event.seatsAvailable} seats available`,
-          undefined,
-          'INSUFFICIENT_SEATS',
+    const outcome = await this.txManager.run(async (trx) => {
+      if (idempotencyKey !== undefined && this.idempotencyModel && requestHash) {
+        const { inserted, record } = await this.idempotencyModel.insertOrGetExisting(
+          userId,
+          idempotencyKey,
+          requestHash,
+          trx,
         );
-      }
 
-      const totalPriceCents = multiplyCents(updatedEvent.ticketPriceCents, tickets);
-      const booking = await this.bookingModel.create(
-        {
+        if (!inserted) {
+          if (record.requestHash !== requestHash) {
+            throw new AppError(
+              422,
+              'IDEMPOTENCY_KEY_REUSED',
+              'Idempotency-Key was already used with a different booking payload.',
+            );
+          }
+
+          if (!record.bookingId) {
+            throw new AppError(
+              409,
+              'IDEMPOTENCY_IN_FLIGHT',
+              'A booking with this Idempotency-Key is still processing.',
+            );
+          }
+
+          const existing = await this.bookingModel.findByIdWithEvent(record.bookingId, trx);
+          if (!existing) {
+            throw new NotFoundError('Booking not found', undefined, 'BOOKING_NOT_FOUND');
+          }
+
+          return {
+            replayed: true,
+            booking: {
+              id: existing.id,
+              eventId: existing.eventId,
+              userId: existing.userId,
+              tickets: existing.tickets,
+              totalPrice: centsToNumber(existing.totalPriceCents),
+              status: existing.status,
+              bookedAt: existing.bookedAt.toISOString(),
+              cancelledAt: existing.cancelledAt ? existing.cancelledAt.toISOString() : null,
+              event: {
+                id: existing.event.id,
+                name: existing.event.name,
+                eventCode: existing.event.eventCode,
+                venue: existing.event.venue,
+                dateTime: existing.event.dateTime.toISOString(),
+                imageUrl: existing.event.imageUrl,
+                description: existing.event.description,
+              },
+            } as PublicBooking,
+          };
+        }
+
+        const createdBooking = await this.executeBookingTx(
+          trx,
           userId,
           eventId,
           tickets,
-          totalPriceCents,
-          attendeeName: attendee?.name ?? null,
-          attendeeEmail: attendee?.email ?? null,
-          attendeePhone: attendee?.phone ?? null,
+          attendee,
           now,
-        },
-        trx,
-      );
+        );
+        await this.idempotencyModel.attachBookingId(record.id, createdBooking.id, trx);
+        return { replayed: false, booking: createdBooking };
+      }
 
-      return {
-        id: booking.id,
-        eventId: booking.eventId,
-        userId: booking.userId,
-        tickets: booking.tickets,
-        totalPrice: centsToNumber(booking.totalPriceCents),
-        status: booking.status,
-        bookedAt: booking.bookedAt.toISOString(),
-        event: {
-          id: updatedEvent.id,
-          name: updatedEvent.name,
-          eventCode: updatedEvent.eventCode,
-          venue: updatedEvent.venue,
-          dateTime: updatedEvent.dateTime.toISOString(),
-          imageUrl: updatedEvent.imageUrl,
-          description: updatedEvent.description,
-        },
-      };
+      const createdBooking = await this.executeBookingTx(
+        trx,
+        userId,
+        eventId,
+        tickets,
+        attendee,
+        now,
+      );
+      return { replayed: false, booking: createdBooking };
     });
 
-    if (attendee?.phone && this.userProfileUpdater) {
-      this.userProfileUpdater
-        .updateProfile(userId, { phone: attendee.phone })
-        .catch((err) => console.error('Failed to persist user phone:', err));
+    if (!outcome.replayed) {
+      if (attendee?.phone && this.userProfileUpdater) {
+        this.userProfileUpdater
+          .updateProfile(userId, { phone: attendee.phone })
+          .catch((err) => console.error('Failed to persist user phone:', err));
+      }
+
+      if (this.emailService) {
+        this.dispatchBookingEmails(outcome.booking, attendee);
+      }
     }
 
-    if (this.emailService) {
-      this.dispatchBookingEmails(createdBooking, attendee);
-    }
-
-    return createdBooking;
+    return outcome;
   }
 
   private dispatchBookingEmails(

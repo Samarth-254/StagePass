@@ -33,7 +33,8 @@ export class BookingController {
   }
 
   async book(req: Request, res: Response): Promise<void> {
-    const booking = await this.bookingService.bookTickets(
+    const idempotencyKey = req.header('Idempotency-Key');
+    const { booking, replayed } = await this.bookingService.bookTicketsIdempotent(
       req.user!.id,
       req.params.id,
       req.body.tickets,
@@ -43,7 +44,11 @@ export class BookingController {
         phone: req.body.attendeePhone,
         verificationToken: req.body.verificationToken,
       },
+      idempotencyKey,
     );
+    if (replayed) {
+      res.setHeader('Idempotent-Replay', 'true');
+    }
     res.status(201).json({ booking });
   }
 

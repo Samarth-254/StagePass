@@ -13,6 +13,7 @@ import { createAuthenticate } from './middlewares/auth';
 import { AdminModel } from './models/admin.model';
 import { BookingModel } from './models/booking.model';
 import { EventModel } from './models/event.model';
+import { IdempotencyModel } from './models/idempotency.model';
 import { UserModel } from './models/user.model';
 import { AdminService } from './services/admin.service';
 import { AuthService } from './services/auth.service';
@@ -58,6 +59,7 @@ export function createContainer(
   const userModel = new UserModel(db);
   const eventModel = new EventModel(db);
   const bookingModel = new BookingModel(db);
+  const idempotencyModel = new IdempotencyModel(db);
   const adminModel = new AdminModel(db);
 
   const emailService: EmailService =
@@ -103,6 +105,7 @@ export function createContainer(
     otpService,
     env.ADMIN_EMAIL,
     userModel,
+    idempotencyModel,
   );
   const adminService = new AdminService(adminModel, clock);
 

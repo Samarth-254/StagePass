@@ -120,6 +120,27 @@ export class FakeBookingModel implements BookingRepository {
     return { items, total: matching.length, hasMore };
   }
 
+  async findByIdWithEvent(
+    id: string,
+    _trx?: TransactionContext,
+  ): Promise<BookingWithEventRecord | null> {
+    const b = this.bookings.find((item) => item.id === id);
+    if (!b) return null;
+    const event = this.eventModel.events.find((e) => e.id === b.eventId)!;
+    return {
+      ...b,
+      event: {
+        id: event.id,
+        name: event.name,
+        eventCode: event.eventCode,
+        venue: event.venue,
+        dateTime: event.dateTime,
+        imageUrl: event.imageUrl,
+        description: event.description,
+      },
+    };
+  }
+
   async findByIdForUserForUpdate(
     id: string,
     userId: string,

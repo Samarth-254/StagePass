@@ -69,6 +69,10 @@ export interface BookingRepository {
     limit: number,
     cursor?: DecodedCursor,
   ): Promise<{ items: BookingWithEventAndSortKey[]; total: number; hasMore: boolean }>;
+  findByIdWithEvent(
+    id: string,
+    trx?: TransactionContext,
+  ): Promise<BookingWithEventRecord | null>;
   findByIdForUserForUpdate(
     id: string,
     userId: string,
@@ -282,6 +286,51 @@ export class BookingModel implements BookingRepository {
       })),
       total,
       hasMore,
+    };
+  }
+
+  async findByIdWithEvent(
+    id: string,
+    trx?: TransactionContext,
+  ): Promise<BookingWithEventRecord | null> {
+    const conn = trx ?? this.db;
+    const row = (await conn('bookings as b')
+      .join('events as e', 'b.event_id', 'e.id')
+      .where('b.id', id)
+      .select(
+        'b.id',
+        'b.user_id',
+        'b.event_id',
+        'b.tickets',
+        'b.total_price',
+        'b.status',
+        'b.booked_at',
+        'b.cancelled_at',
+        'b.attendee_name',
+        'b.attendee_email',
+        'b.attendee_phone',
+        'e.name as event_name',
+        'e.event_code as event_code',
+        'e.venue as event_venue',
+        'e.date_time as event_date_time',
+        'e.image_url as event_image_url',
+        'e.description as event_description',
+      )
+      .first()) as BookingWithEventRow | undefined;
+
+    if (!row) return null;
+
+    return {
+      ...mapRow(row),
+      event: {
+        id: row.event_id,
+        name: row.event_name,
+        eventCode: row.event_code,
+        venue: row.event_venue,
+        dateTime: new Date(row.event_date_time),
+        imageUrl: row.event_image_url ?? null,
+        description: row.event_description ?? null,
+      },
     };
   }
 
