@@ -118,6 +118,7 @@ export function RegisterPage() {
             <Input
               label="Password"
               type="password"
+              showPasswordToggle
               autoComplete="new-password"
               placeholder="At least 8 characters"
               value={password}

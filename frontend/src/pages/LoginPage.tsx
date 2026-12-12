@@ -101,6 +101,7 @@ export function LoginPage() {
             <Input
               label="Password"
               type="password"
+              showPasswordToggle
               autoComplete="current-password"
               placeholder="••••••••"
               value={password}

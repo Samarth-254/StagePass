@@ -40,6 +40,13 @@ httpClient.interceptors.request.use((config) => {
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
+  if (config.data instanceof FormData && config.headers) {
+    if (typeof (config.headers as { delete?: (k: string) => void }).delete === 'function') {
+      (config.headers as { delete: (k: string) => void }).delete('Content-Type');
+    } else {
+      delete config.headers['Content-Type'];
+    }
+  }
   return config;
 });
 
