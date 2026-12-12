@@ -6,7 +6,7 @@ const envSchema = z.object({
   DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
   DATABASE_URL_DIRECT: z.string().min(1).optional(),
   JWT_SECRET: z
-    .string({ required_error: 'JWT_SECRET is required' })
+    .string({ error: (iss) => (iss.input === undefined ? 'JWT_SECRET is required' : undefined) })
     .min(32, 'JWT_SECRET must be at least 32 characters'),
   JWT_EXPIRES_IN: z.string().min(1).default('1d'),
   CORS_ORIGIN: z.string().min(1, 'CORS_ORIGIN is required'),

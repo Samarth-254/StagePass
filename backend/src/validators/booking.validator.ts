@@ -5,8 +5,8 @@ export const bookTicketsSchema = z
   .object({
     tickets: z
       .number({
-        required_error: 'tickets is required',
-        invalid_type_error: 'tickets must be an integer',
+        error: (iss) =>
+          iss.input === undefined ? 'tickets is required' : 'tickets must be an integer',
       })
       .int('tickets must be an integer')
       .min(1, 'tickets must be at least 1')
