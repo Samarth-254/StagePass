@@ -16,12 +16,12 @@ export function BookingCard({ booking, onSelect, onCancel }: BookingCardProps) {
   return (
     <article
       onClick={() => onSelect?.(booking)}
-      className={`group flex flex-col overflow-hidden rounded-2xl bg-white ring-1 shadow-xs transition-all duration-200 sm:flex-row ${
+      className={`group relative flex flex-col overflow-hidden rounded-2xl ring-1 shadow-xs transition-all duration-200 sm:flex-row ${
         onSelect ? 'cursor-pointer' : ''
       } ${
         isCancelled
-          ? 'ring-slate-200/70 opacity-70 hover:opacity-90'
-          : 'ring-slate-200 hover:-translate-y-0.5 hover:shadow-md'
+          ? 'bg-slate-50/80 ring-red-200/80 grayscale-[45%] hover:bg-slate-50'
+          : 'bg-white ring-slate-200 hover:-translate-y-0.5 hover:shadow-md'
       }`}
     >
       <div className="relative h-36 w-full shrink-0 sm:h-auto sm:w-40">
@@ -31,11 +31,17 @@ export function BookingCard({ booking, onSelect, onCancel }: BookingCardProps) {
           alt={booking.event?.name ?? 'Event'}
           className="h-full w-full"
         />
-        <div className="absolute left-3 top-3">
-          <Badge variant={isCancelled ? 'slate' : 'emerald'}>
-            {isCancelled ? 'Cancelled' : 'Confirmed'}
-          </Badge>
-        </div>
+        {isCancelled ? (
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-slate-900/45 backdrop-blur-[1px]">
+            <span className="-rotate-6 rounded-lg border-2 border-white/90 bg-red-600/95 px-3 py-1 font-display text-xs font-extrabold uppercase tracking-[0.18em] text-white shadow-lg">
+              Cancelled
+            </span>
+          </div>
+        ) : (
+          <div className="absolute left-3 top-3">
+            <Badge variant="emerald">Confirmed</Badge>
+          </div>
+        )}
       </div>
 
       <div className="flex flex-1 flex-col justify-between p-5">
@@ -51,7 +57,13 @@ export function BookingCard({ booking, onSelect, onCancel }: BookingCardProps) {
             </span>
           </div>
 
-          <h3 className="mt-1 font-display text-base font-bold text-slate-900 group-hover:text-rose-600 transition-colors">
+          <h3
+            className={`mt-1 font-display text-base font-bold transition-colors ${
+              isCancelled
+                ? 'text-slate-500 line-through decoration-red-400/70'
+                : 'text-slate-900 group-hover:text-rose-600'
+            }`}
+          >
             {booking.event ? booking.event.name : `Event ${booking.eventId}`}
           </h3>
 
@@ -60,12 +72,21 @@ export function BookingCard({ booking, onSelect, onCancel }: BookingCardProps) {
               {formatLocalDateTime(booking.event.dateTime)} &middot; {booking.event.venue}
             </p>
           )}
+          {isCancelled && booking.cancelledAt && (
+            <p className="mt-1 text-[11px] font-semibold text-red-600">
+              Cancelled on {formatLocalDateTime(booking.cancelledAt)}
+            </p>
+          )}
         </div>
 
         <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
           <div>
             <p className="text-[11px] font-medium text-slate-400">Total paid</p>
-            <p className="font-display text-base font-extrabold text-slate-900">
+            <p
+              className={`font-display text-base font-extrabold ${
+                isCancelled ? 'text-slate-400 line-through' : 'text-slate-900'
+              }`}
+            >
               {formatPrice(booking.totalPrice)}
             </p>
           </div>
