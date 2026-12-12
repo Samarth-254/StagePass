@@ -35,12 +35,12 @@ npm run dev
 cd frontend && npm install && npm run dev
 ```
 
-### Demo Credentials (Local Use Only — from `backend/.env.example`)
+### Demo Credentials (Seeded Admin & Demo User)
 
 | Role | Email | Password |
 |---|---|---|
-| Admin | `admin@example.com` | `change-me-admin-password` |
-| Demo User | `demo@example.com` | `demo-password-123` |
+| Admin | `admin@example.com` | `12345678` |
+| Demo User | `demo@example.com` | `demo123456` |
 
 ### Core Specification Features
 - **Authentication & RBAC:** JWT-based registration/login (`bcryptjs`), role enforcement (`user` / `admin`), profile management (`name` and `phone`, email locked).
