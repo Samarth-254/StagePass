@@ -189,6 +189,7 @@ export class FakeEventModel implements EventRepository {
     const event = this.events.find((e) => e.id === id && e.deletedAt === null);
     if (!event) return false;
     event.deletedAt = new Date(now);
+    event.seatsAvailable = event.totalSeats;
     event.updatedAt = new Date(now);
     return true;
   }

@@ -411,7 +411,11 @@ export class EventModel implements EventRepository {
     const affected = await this.query(trx)
       .where({ id })
       .whereNull('deleted_at')
-      .update({ deleted_at: now, updated_at: now });
+      .update({
+        deleted_at: now,
+        updated_at: now,
+        seats_available: this.db.raw('total_seats'),
+      });
 
     return affected > 0;
   }
