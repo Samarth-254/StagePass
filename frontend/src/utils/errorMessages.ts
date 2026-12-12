@@ -9,6 +9,7 @@ const ERROR_MESSAGE_MAP: Record<string, string> = {
   EVENT_ALREADY_STARTED: 'This event has already started.',
   BOOKING_NOT_FOUND: 'This booking could not be found.',
   ALREADY_CANCELLED: 'This booking is already cancelled.',
+  ALREADY_CHECKED_IN: 'This ticket has already been checked in.',
   INVALID_JSON: 'Invalid request format.',
   PAYLOAD_TOO_LARGE: 'The submitted data is too large.',
   EXTRACTION_NOT_CONFIGURED:

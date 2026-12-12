@@ -89,6 +89,39 @@ export function AdminAnalyticsSection({
         </div>
       </div>
 
+      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wider text-rose-600">
+              Organizer Payout Summary
+            </p>
+            <p className="mt-0.5 text-xs text-slate-500">
+              Estimated settlement after 5% StagePass platform fee
+            </p>
+          </div>
+          <div className="grid grid-cols-3 gap-6 text-right">
+            <div>
+              <p className="text-[11px] font-semibold uppercase text-slate-400">Gross</p>
+              <p className="mt-0.5 font-display text-base font-bold text-slate-900">
+                {formatCurrency(analytics.totalRevenue)}
+              </p>
+            </div>
+            <div>
+              <p className="text-[11px] font-semibold uppercase text-slate-400">Platform Fee (5%)</p>
+              <p className="mt-0.5 font-display text-base font-bold text-slate-600">
+                -{formatCurrency(Number((analytics.totalRevenue * 0.05).toFixed(2)))}
+              </p>
+            </div>
+            <div>
+              <p className="text-[11px] font-semibold uppercase text-slate-400">Net Payout</p>
+              <p className="mt-0.5 font-display text-base font-extrabold text-emerald-700">
+                {formatCurrency(Number((analytics.totalRevenue * 0.95).toFixed(2)))}
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <section className="rounded-2xl bg-white p-6 ring-1 ring-slate-200/90 shadow-xs lg:col-span-8">
           <div className="flex items-center justify-between">
@@ -191,6 +224,39 @@ export function AdminAnalyticsSection({
             </div>
           </div>
         </section>
+      </div>
+
+      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wider text-rose-600">
+              Organizer Payout Summary
+            </p>
+            <p className="mt-0.5 text-xs text-slate-500">
+              Estimated settlement after 5% StagePass platform fee
+            </p>
+          </div>
+          <div className="grid grid-cols-3 gap-6 text-right">
+            <div>
+              <p className="text-[11px] font-semibold uppercase text-slate-400">Gross</p>
+              <p className="mt-0.5 font-display text-base font-bold text-slate-900">
+                {formatCurrency(analytics.totalRevenue)}
+              </p>
+            </div>
+            <div>
+              <p className="text-[11px] font-semibold uppercase text-slate-400">Platform Fee (5%)</p>
+              <p className="mt-0.5 font-display text-base font-bold text-slate-600">
+                -{formatCurrency(Number((analytics.totalRevenue * 0.05).toFixed(2)))}
+              </p>
+            </div>
+            <div>
+              <p className="text-[11px] font-semibold uppercase text-slate-400">Net Payout</p>
+              <p className="mt-0.5 font-display text-base font-extrabold text-emerald-700">
+                {formatCurrency(Number((analytics.totalRevenue * 0.95).toFixed(2)))}
+              </p>
+            </div>
+          </div>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">

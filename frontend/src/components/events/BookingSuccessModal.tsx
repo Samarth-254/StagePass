@@ -1,7 +1,10 @@
 import { BookingItem } from '../../types/booking';
 import { formatLocalDateTime, formatPrice } from '../../utils/format';
+import { downloadBookingIcs } from '../../utils/icsExport';
+import { downloadBookingPdfTicket } from '../../utils/pdfTicket';
 import { Button } from '../ui/Button';
 import { Modal } from '../ui/Modal';
+import { QrCodeCanvas } from '../ui/QrCodeCanvas';
 import { AttendeeDetails } from './BookModal';
 
 interface BookingSuccessModalProps {
@@ -42,20 +45,30 @@ export function BookingSuccessModal({
           </p>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-left">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-rose-600">
-            {booking.event?.eventCode}
-          </p>
-          <p className="mt-0.5 font-display text-base font-bold text-slate-900">
-            {booking.event?.name}
-          </p>
-          {booking.event && (
-            <p className="mt-1 text-xs text-slate-600">
-              {booking.event.venue} &middot; {formatLocalDateTime(booking.event.dateTime)}
+        <div className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-left sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0 flex-1">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-rose-600">
+              {booking.event?.eventCode}
             </p>
-          )}
+            <p className="mt-0.5 font-display text-base font-bold text-slate-900">
+              {booking.event?.name}
+            </p>
+            {booking.event && (
+              <p className="mt-1 text-xs text-slate-600">
+                {booking.event.venue} &middot; {formatLocalDateTime(booking.event.dateTime)}
+              </p>
+            )}
+          </div>
+          <div className="flex shrink-0 flex-col items-center">
+            <QrCodeCanvas value={`STAGEPASS:${booking.id}`} size={96} />
+            <span className="mt-1 text-[10px] font-semibold text-slate-500">
+              Scan at venue
+            </span>
+          </div>
+        </div>
 
-          <dl className="mt-4 space-y-1.5 border-t border-slate-200 pt-3 text-xs">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 text-left">
+          <dl className="space-y-1.5 text-xs">
             {attendee && (
               <>
                 <div className="flex justify-between">
@@ -83,6 +96,19 @@ export function BookingSuccessModal({
               </dd>
             </div>
           </dl>
+        </div>
+
+        <div className="flex flex-wrap justify-center gap-2">
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => downloadBookingPdfTicket(booking, attendee?.name)}
+          >
+            Download Ticket (PDF)
+          </Button>
+          <Button variant="secondary" size="sm" onClick={() => downloadBookingIcs(booking)}>
+            Add to Calendar (.ics)
+          </Button>
         </div>
 
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-center">

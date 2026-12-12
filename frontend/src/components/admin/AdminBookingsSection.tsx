@@ -22,6 +22,9 @@ interface AdminBookingsSectionProps {
   onEventFilterChange: (eventId: string) => void;
   onStatusFilterChange: (status: '' | BookingStatus) => void;
   onPageChange: (page: number) => void;
+  onOpenCheckIn: () => void;
+  onExportCsv: () => void;
+  isExporting?: boolean;
 }
 
 export function AdminBookingsSection({
@@ -35,6 +38,9 @@ export function AdminBookingsSection({
   onEventFilterChange,
   onStatusFilterChange,
   onPageChange,
+  onOpenCheckIn,
+  onExportCsv,
+  isExporting = false,
 }: AdminBookingsSectionProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedBooking, setSelectedBooking] = useState<AdminBookingItem | null>(null);
@@ -65,6 +71,15 @@ export function AdminBookingsSection({
 
   return (
     <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-end gap-2.5">
+        <Button variant="secondary" size="sm" onClick={onOpenCheckIn}>
+          QR Check-in Scanner
+        </Button>
+        <Button variant="secondary" size="sm" onClick={onExportCsv} isLoading={isExporting}>
+          Export CSV
+        </Button>
+      </div>
+
       <div className="grid grid-cols-1 gap-3 rounded-2xl bg-white p-4 ring-1 ring-slate-200/90 shadow-xs sm:grid-cols-12 sm:items-end">
         <div className="sm:col-span-5">
           <Select
@@ -145,9 +160,12 @@ export function AdminBookingsSection({
                       {formatPrice(b.totalPrice)}
                     </td>
                     <td className="px-5 py-4">
-                      <Badge variant={b.status === 'cancelled' ? 'slate' : 'emerald'}>
-                        {b.status === 'cancelled' ? 'Cancelled' : 'Confirmed'}
-                      </Badge>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <Badge variant={b.status === 'cancelled' ? 'slate' : 'emerald'}>
+                          {b.status === 'cancelled' ? 'Cancelled' : 'Confirmed'}
+                        </Badge>
+                        {b.checkedInAt && <Badge variant="sky">Checked in</Badge>}
+                      </div>
                     </td>
                     <td className="px-5 py-4 whitespace-nowrap text-xs text-slate-500">
                       {formatLocalDateTime(b.bookedAt)}

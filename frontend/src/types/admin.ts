@@ -53,6 +53,7 @@ export interface AdminBookingItem {
   status: BookingStatus;
   bookedAt: string;
   cancelledAt: string | null;
+  checkedInAt?: string | null;
   attendeeName: string;
   attendeeEmail: string;
   attendeePhone: string | null;
@@ -61,6 +62,25 @@ export interface AdminBookingItem {
     name: string;
     email: string;
   };
+  event: {
+    id: string;
+    eventCode: string;
+    name: string;
+    venue: string;
+    category: EventCategory;
+    dateTime: string;
+  };
+}
+
+export interface CheckInBookingResult {
+  id: string;
+  passCode: string;
+  attendeeName: string;
+  attendeeEmail: string;
+  attendeePhone: string | null;
+  tickets: number;
+  status: BookingStatus;
+  checkedInAt: string | null;
   event: {
     id: string;
     eventCode: string;

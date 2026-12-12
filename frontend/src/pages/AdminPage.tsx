@@ -4,6 +4,7 @@ import { ApiClientError } from '../api/httpClient';
 import { AddSeatsModal } from '../components/admin/AddSeatsModal';
 import { AdminAnalyticsSection } from '../components/admin/AdminAnalyticsSection';
 import { AdminBookingsSection } from '../components/admin/AdminBookingsSection';
+import { CheckInModal } from '../components/admin/CheckInModal';
 import { EventForm } from '../components/admin/EventForm';
 import { EventTable } from '../components/admin/EventTable';
 import { ImportEventsModal } from '../components/admin/ImportEventsModal';
@@ -14,7 +15,12 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { Pagination } from '../components/ui/Pagination';
 import { Spinner } from '../components/ui/Spinner';
 import { useToast } from '../components/ui/Toast';
-import { useAdminAnalytics, useAdminBookings } from '../hooks/useAdminDashboard';
+import {
+  useAdminAnalytics,
+  useAdminBookings,
+  useCheckInBooking,
+  useExportBookingsCsv,
+} from '../hooks/useAdminDashboard';
 import { useAdminEvents } from '../hooks/useAdminEvents';
 import { useImportConfirm, useImportPreview } from '../hooks/useEventImport';
 import { useEvents } from '../hooks/useEvents';
@@ -61,11 +67,14 @@ export function AdminPage() {
   });
 
   const { createMutation, updateMutation, deleteMutation, addSeatsMutation } = useAdminEvents();
+  const checkInMutation = useCheckInBooking();
+  const exportCsvMutation = useExportBookingsCsv();
   const importPreviewMutation = useImportPreview();
   const importConfirmMutation = useImportConfirm();
 
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isImportOpen, setIsImportOpen] = useState(false);
+  const [isCheckInOpen, setIsCheckInOpen] = useState(false);
   const [editingEvent, setEditingEvent] = useState<EventItem | null>(null);
   const [seatsEvent, setSeatsEvent] = useState<EventItem | null>(null);
   const [deletingEvent, setDeletingEvent] = useState<EventItem | null>(null);
@@ -237,6 +246,27 @@ export function AdminPage() {
             setBookingsPage(1);
           }}
           onPageChange={setBookingsPage}
+          onOpenCheckIn={() => setIsCheckInOpen(true)}
+          onExportCsv={async () => {
+            try {
+              const blob = await exportCsvMutation.mutateAsync({
+                eventId: bookingEventId || undefined,
+                status: bookingStatus || undefined,
+              });
+              const url = URL.createObjectURL(blob);
+              const link = document.createElement('a');
+              link.href = url;
+              link.download = 'stagepass-bookings.csv';
+              document.body.appendChild(link);
+              link.click();
+              document.body.removeChild(link);
+              URL.revokeObjectURL(url);
+              showToast('Bookings CSV exported.', 'success');
+            } catch {
+              showToast('Failed to export bookings CSV.', 'error');
+            }
+          }}
+          isExporting={exportCsvMutation.isPending}
         />
       )}
 
@@ -267,6 +297,13 @@ export function AdminPage() {
         onConfirm={(payload) => importConfirmMutation.mutateAsync(payload)}
         isPreviewing={importPreviewMutation.isPending}
         isConfirming={importConfirmMutation.isPending}
+      />
+
+      <CheckInModal
+        isOpen={isCheckInOpen}
+        onClose={() => setIsCheckInOpen(false)}
+        onCheckIn={(code) => checkInMutation.mutateAsync(code)}
+        isCheckingIn={checkInMutation.isPending}
       />
 
       <ConfirmDialog

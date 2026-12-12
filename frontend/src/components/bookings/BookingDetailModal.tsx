@@ -1,9 +1,12 @@
 import { BookingItem } from '../../types/booking';
 import { formatLocalDateTime, formatPrice } from '../../utils/format';
+import { downloadBookingIcs } from '../../utils/icsExport';
+import { downloadBookingPdfTicket } from '../../utils/pdfTicket';
 import { EventArtwork } from '../events/EventArtwork';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { Modal } from '../ui/Modal';
+import { QrCodeCanvas } from '../ui/QrCodeCanvas';
 
 interface BookingDetailModalProps {
   booking: BookingItem | null;
@@ -73,6 +76,33 @@ export function BookingDetailModal({
             <p className="mt-1 text-sm leading-relaxed text-slate-600">
               {booking.event.description}
             </p>
+          </div>
+        )}
+
+        {!isCancelled && (
+          <div className="flex items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-4">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wider text-rose-600">
+                E-Ticket QR Pass
+              </p>
+              <p className="mt-1 text-sm font-semibold text-slate-900">Pass #{passCode}</p>
+              <p className="mt-0.5 text-xs text-slate-500">
+                Show this QR code at the entrance for instant check-in.
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => downloadBookingPdfTicket(booking)}
+                >
+                  Download PDF
+                </Button>
+                <Button variant="secondary" size="sm" onClick={() => downloadBookingIcs(booking)}>
+                  Add to Calendar
+                </Button>
+              </div>
+            </div>
+            <QrCodeCanvas value={`STAGEPASS:${booking.id}`} size={112} />
           </div>
         )}
 
