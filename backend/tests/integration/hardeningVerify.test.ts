@@ -183,6 +183,29 @@ describe('Hardening Verification (F2a-F2f)', () => {
     await request(app).get('/uploads/../../package.json').expect(404);
   });
 
+  it('supports image/avif uploads with magic-byte validation', async () => {
+    const validAvif = Buffer.from([
+      0x00, 0x00, 0x00, 0x1c, 0x66, 0x74, 0x79, 0x70, 0x61, 0x76, 0x69, 0x66, 0x00, 0x00, 0x00, 0x00,
+    ]);
+
+    await request(app)
+      .post('/api/uploads/image')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .set('Content-Type', 'image/avif')
+      .send(Buffer.from('not-an-avif-file'))
+      .expect(400);
+
+    const avifOk = await request(app)
+      .post('/api/uploads/image')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .set('Content-Type', 'image/avif')
+      .send(validAvif)
+      .expect(201);
+
+    expect(avifOk.body.imageUrl).toMatch(/^\/uploads\/[0-9a-f-]{36}\.avif$/);
+    createdUploadPaths.push(path.resolve(process.cwd(), avifOk.body.imageUrl.replace(/^\//, '')));
+  });
+
   it('F2d: 20 parallel check-ins yield 1 x 200 and 19 x 409; cancelled/malformed/user rejected', async () => {
     const bookRes = await request(app)
       .post(`/api/events/${eventId}/book`)
