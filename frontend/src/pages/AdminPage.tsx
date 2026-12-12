@@ -218,8 +218,8 @@ export function AdminPage() {
               />
               {eventsPagination && (
                 <Pagination
-                  page={eventsPagination.page}
-                  totalPages={eventsPagination.totalPages}
+                  page={eventsPagination.page ?? 1}
+                  totalPages={eventsPagination.totalPages ?? 1}
                   onPageChange={setEventsPage}
                 />
               )}

@@ -1,29 +1,28 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ApiClientError } from '../api/httpClient';
+import { BookingCard } from '../components/bookings/BookingCard';
 import { BookingDetailModal } from '../components/bookings/BookingDetailModal';
-import { BookingList } from '../components/bookings/BookingList';
 import { PageContainer } from '../components/layout/PageContainer';
 import { Button } from '../components/ui/Button';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { EmptyState } from '../components/ui/EmptyState';
-import { Pagination } from '../components/ui/Pagination';
 import { Spinner } from '../components/ui/Spinner';
 import { useToast } from '../components/ui/Toast';
-import { useBookings } from '../hooks/useBookings';
+import { VirtualInfiniteList } from '../components/ui/VirtualInfiniteList';
+import { useInfiniteBookings } from '../hooks/useBookings';
 import { useCancelBooking } from '../hooks/useCancelBooking';
 import { BookingItem } from '../types/booking';
 
 type StatusFilter = 'all' | 'confirmed' | 'cancelled';
 
 export function MyBookingsPage() {
-  const [page, setPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [detailBooking, setDetailBooking] = useState<BookingItem | null>(null);
   const [bookingToCancel, setBookingToCancel] = useState<BookingItem | null>(null);
   const { showToast } = useToast();
 
-  const bookingsQuery = useBookings(page, 10);
+  const bookingsQuery = useInfiniteBookings();
   const cancelMutation = useCancelBooking();
 
   const handleConfirmCancel = async () => {
@@ -40,8 +39,7 @@ export function MyBookingsPage() {
     }
   };
 
-  const allBookings = useMemo(() => bookingsQuery.data?.data ?? [], [bookingsQuery.data]);
-  const pagination = bookingsQuery.data?.pagination;
+  const allBookings = bookingsQuery.items;
 
   const filteredBookings = useMemo(() => {
     if (statusFilter === 'all') return allBookings;
@@ -94,7 +92,7 @@ export function MyBookingsPage() {
         <div className="flex justify-center py-20">
           <Spinner size="lg" className="text-rose-600" />
         </div>
-      ) : bookingsQuery.isError ? (
+      ) : bookingsQuery.error && allBookings.length === 0 ? (
         <div className="rounded-2xl border border-red-200 bg-red-50 p-8 text-center">
           <p className="text-sm font-semibold text-red-700">
             {bookingsQuery.error instanceof ApiClientError
@@ -134,20 +132,43 @@ export function MyBookingsPage() {
           }
         />
       ) : (
-        <>
-          <BookingList
-            bookings={filteredBookings}
-            onSelect={setDetailBooking}
-            onCancel={setBookingToCancel}
-          />
-          {pagination && (
-            <Pagination
-              page={pagination.page}
-              totalPages={pagination.totalPages}
-              onPageChange={setPage}
+        <VirtualInfiniteList
+          items={filteredBookings}
+          total={statusFilter === 'all' ? bookingsQuery.total : filteredBookings.length}
+          estimateRowHeight={210}
+          columns={(width) => (width >= 768 ? 2 : 1)}
+          hasNextPage={bookingsQuery.hasNextPage}
+          isFetchingNextPage={bookingsQuery.isFetchingNextPage}
+          fetchNextPage={bookingsQuery.fetchNextPage}
+          error={bookingsQuery.error}
+          onRetry={() => void bookingsQuery.fetchNextPage()}
+          getItemKey={(bk) => bk.id}
+          renderItem={(bk) => (
+            <BookingCard
+              booking={bk}
+              onSelect={setDetailBooking}
+              onCancel={setBookingToCancel}
             />
           )}
-        </>
+          skeletonRow={(cols) => (
+            <div className={`grid gap-6 ${cols === 1 ? 'grid-cols-1' : 'grid-cols-2'}`}>
+              {Array.from({ length: cols }).map((_, idx) => (
+                <div
+                  key={idx}
+                  className="h-44 animate-pulse rounded-2xl border border-slate-200 bg-slate-100"
+                />
+              ))}
+            </div>
+          )}
+          emptyState={
+            <EmptyState
+              title="No bookings found"
+              description="You have no matching bookings."
+            />
+          }
+          ariaLabel="My bookings"
+          itemLabel="bookings"
+        />
       )}
 
       <BookingDetailModal

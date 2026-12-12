@@ -11,6 +11,7 @@ const ERROR_MESSAGE_MAP: Record<string, string> = {
   ALREADY_CANCELLED: 'This booking is already cancelled.',
   ALREADY_CHECKED_IN: 'This ticket has already been checked in.',
   INVALID_JSON: 'Invalid request format.',
+  INVALID_CURSOR: 'Pagination cursor is invalid. Refreshing the list.',
   PAYLOAD_TOO_LARGE: 'The submitted data is too large.',
   EXTRACTION_NOT_CONFIGURED:
     'Document import is not configured on the server. Add GEMINI_API_KEY in backend/.env to enable it.',

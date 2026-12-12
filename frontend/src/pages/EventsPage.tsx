@@ -1,25 +1,24 @@
-import { useMemo, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ApiClientError } from '../api/httpClient';
 import { BookingSuccessModal } from '../components/events/BookingSuccessModal';
 import { AttendeeDetails, BookModal } from '../components/events/BookModal';
 import { EventArtwork } from '../components/events/EventArtwork';
+import { EventCard } from '../components/events/EventCard';
 import { EventDetailModal } from '../components/events/EventDetailModal';
 import { EventFilters, EventFilterValues } from '../components/events/EventFilters';
-import { EventGrid } from '../components/events/EventGrid';
 import { PageContainer } from '../components/layout/PageContainer';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { ConfettiPopper } from '../components/ui/ConfettiPopper';
 import { EmptyState } from '../components/ui/EmptyState';
-import { Pagination } from '../components/ui/Pagination';
 import { EventCardSkeleton } from '../components/ui/Skeleton';
 import { useToast } from '../components/ui/Toast';
+import { VirtualInfiniteList } from '../components/ui/VirtualInfiniteList';
 import { useAuth } from '../context/AuthContext';
 import { useBookEvent } from '../hooks/useBookEvent';
 import { useDebounce } from '../hooks/useDebounce';
-import { useEvents } from '../hooks/useEvents';
-import { useEventSearch } from '../hooks/useEventSearch';
+import { useEvents, useInfiniteEvents } from '../hooks/useEvents';
 import { BookingItem } from '../types/booking';
 import { EventCategory, EventItem, EventSearchParams } from '../types/event';
 import { CATEGORY_LABELS } from '../utils/constants';
@@ -28,6 +27,7 @@ import { formatLocalDateTime, formatPrice, toIsoWithOffset } from '../utils/form
 
 export function EventsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
   const navigate = useNavigate();
   const { showToast } = useToast();
   const { user, updateUser } = useAuth();
@@ -50,8 +50,6 @@ export function EventsPage() {
     minPrice: searchParams.get('minPrice') ?? '',
     maxPrice: searchParams.get('maxPrice') ?? '',
   };
-
-  const page = Math.max(1, Number(searchParams.get('page') ?? '1') || 1);
 
   const debouncedName = useDebounce(filterValues.name, 400);
 
@@ -89,7 +87,7 @@ export function EventsPage() {
       filterValues.maxPrice !== '',
   );
 
-  const searchQueryParams: EventSearchParams = useMemo(
+  const searchQueryParams: Omit<EventSearchParams, 'page' | 'limit' | 'cursor'> = useMemo(
     () => ({
       name: debouncedName.trim() || undefined,
       venue: filterValues.venue.trim() || undefined,
@@ -98,8 +96,6 @@ export function EventsPage() {
       dateTo: filterValues.dateTo ? toIsoWithOffset(filterValues.dateTo) : undefined,
       minPrice: filterValues.minPrice !== '' ? Number(filterValues.minPrice) : undefined,
       maxPrice: filterValues.maxPrice !== '' ? Number(filterValues.maxPrice) : undefined,
-      page,
-      limit: 12,
     }),
     [
       debouncedName,
@@ -109,18 +105,41 @@ export function EventsPage() {
       filterValues.dateTo,
       filterValues.minPrice,
       filterValues.maxPrice,
-      page,
     ],
   );
 
   const allCitiesQuery = useEvents(1, 100, true);
-  const listQuery = useEvents(page, 12, !hasActiveFilters && !validationError);
-  const searchQuery = useEventSearch(searchQueryParams, hasActiveFilters && !validationError);
-  const activeQuery = hasActiveFilters ? searchQuery : listQuery;
+  const infiniteQuery = useInfiniteEvents(searchQueryParams, hasActiveFilters, !validationError);
+
+  const filterKey = JSON.stringify(searchQueryParams);
+  const prevFilterKeyRef = useRef(filterKey);
+  useEffect(() => {
+    if (prevFilterKeyRef.current !== filterKey) {
+      prevFilterKeyRef.current = filterKey;
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+  }, [filterKey]);
+
+  // Best-effort scroll restoration via sessionStorage
+  useEffect(() => {
+    const storageKey = `events-scroll:${location.search}`;
+    const saved = sessionStorage.getItem(storageKey);
+    if (saved) {
+      const y = Number(saved);
+      if (Number.isFinite(y) && y > 0) {
+        window.requestAnimationFrame(() => window.scrollTo(0, y));
+      }
+    }
+    const onScroll = () => {
+      sessionStorage.setItem(storageKey, String(window.scrollY));
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [location.search]);
 
   const availableCities = useMemo(() => {
     const citySet = new Set<string>();
-    const sourceEvents = allCitiesQuery.data?.data ?? activeQuery.data?.data ?? [];
+    const sourceEvents = allCitiesQuery.data?.data ?? infiniteQuery.items;
     for (const ev of sourceEvents) {
       const parts = ev.venue.split(',');
       const city = parts[parts.length - 1]?.trim();
@@ -132,27 +151,21 @@ export function EventsPage() {
       citySet.add(filterValues.venue);
     }
     return Array.from(citySet).sort((a, b) => a.localeCompare(b));
-  }, [allCitiesQuery.data, activeQuery.data, filterValues.venue]);
+  }, [allCitiesQuery.data, infiniteQuery.items, filterValues.venue]);
 
   const updateFilter = (field: keyof EventFilterValues, value: string) => {
     const next = new URLSearchParams(searchParams);
+    next.delete('page');
     if (value) {
       next.set(field, value);
     } else {
       next.delete(field);
     }
-    next.set('page', '1');
     setSearchParams(next, { replace: true });
   };
 
   const clearFilters = () => {
     setSearchParams({}, { replace: true });
-  };
-
-  const handlePageChange = (nextPage: number) => {
-    const next = new URLSearchParams(searchParams);
-    next.set('page', String(nextPage));
-    setSearchParams(next);
   };
 
   const handleConfirmBooking = async (tickets: number, attendee: AttendeeDetails) => {
@@ -181,14 +194,14 @@ export function EventsPage() {
         err instanceof ApiClientError &&
         (err.code === 'INSUFFICIENT_SEATS' || err.code === 'EVENT_ALREADY_STARTED')
       ) {
-        void activeQuery.refetch();
+        void infiniteQuery.refetch();
       }
     }
   };
 
-  const events = activeQuery.data?.data ?? [];
-  const pagination = activeQuery.data?.pagination;
-  const showBentoShowcase = !hasActiveFilters && page === 1 && events.length >= 3;
+  const events = infiniteQuery.items;
+  const totalEvents = infiniteQuery.total;
+  const showBentoShowcase = !hasActiveFilters && events.length >= 3;
   const leadEvent = showBentoShowcase ? events[0] : null;
   const sideEvents = showBentoShowcase ? events.slice(1, 3) : [];
   const gridEvents = showBentoShowcase ? events.slice(3) : events;
@@ -205,24 +218,24 @@ export function EventsPage() {
       />
 
       <PageContainer>
-        {activeQuery.isLoading ? (
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {Array.from({ length: 8 }).map((_, idx) => (
+        {infiniteQuery.isLoading ? (
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {Array.from({ length: 6 }).map((_, idx) => (
               <EventCardSkeleton key={idx} />
             ))}
           </div>
-        ) : activeQuery.isError ? (
+        ) : infiniteQuery.error && events.length === 0 ? (
           <div className="rounded-2xl border border-red-200 bg-red-50 p-8 text-center">
             <p className="text-sm font-semibold text-red-700">
-              {activeQuery.error instanceof ApiClientError
-                ? activeQuery.error.message
+              {infiniteQuery.error instanceof ApiClientError
+                ? infiniteQuery.error.message
                 : 'Failed to load events.'}
             </p>
             <Button
               variant="secondary"
               size="sm"
               className="mt-4"
-              onClick={() => activeQuery.refetch()}
+              onClick={() => infiniteQuery.refetch()}
             >
               Retry
             </Button>
@@ -392,26 +405,45 @@ export function EventsPage() {
                   <h2 className="font-display text-xl font-extrabold tracking-tight text-slate-900">
                     {hasActiveFilters ? 'Search Results' : 'All Upcoming Events'}
                   </h2>
-                  {pagination && (
-                    <span className="text-xs font-semibold text-slate-500">
-                      {pagination.total} {pagination.total === 1 ? 'event' : 'events'}
-                    </span>
-                  )}
                 </div>
-                <EventGrid
-                  events={gridEvents}
-                  onSelect={setDetailEvent}
-                  onBook={setSelectedEvent}
+                <VirtualInfiniteList
+                  items={gridEvents}
+                  total={showBentoShowcase ? Math.max(0, totalEvents - 3) : totalEvents}
+                  estimateRowHeight={420}
+                  hasNextPage={infiniteQuery.hasNextPage}
+                  isFetchingNextPage={infiniteQuery.isFetchingNextPage}
+                  fetchNextPage={infiniteQuery.fetchNextPage}
+                  error={infiniteQuery.error}
+                  onRetry={() => void infiniteQuery.fetchNextPage()}
+                  getItemKey={(ev) => ev.id}
+                  renderItem={(ev) => (
+                    <EventCard
+                      event={ev}
+                      onSelect={setDetailEvent}
+                      onBook={setSelectedEvent}
+                    />
+                  )}
+                  skeletonRow={(cols) => (
+                    <div
+                      className={`grid gap-6 ${
+                        cols === 1 ? 'grid-cols-1' : cols === 2 ? 'grid-cols-2' : 'grid-cols-3'
+                      }`}
+                    >
+                      {Array.from({ length: cols }).map((_, idx) => (
+                        <EventCardSkeleton key={idx} />
+                      ))}
+                    </div>
+                  )}
+                  emptyState={
+                    <EmptyState
+                      title="No events match"
+                      description="Try adjusting your search keywords, category, price range, or dates."
+                    />
+                  }
+                  ariaLabel="Upcoming events"
+                  itemLabel="events"
                 />
               </section>
-            )}
-
-            {pagination && (
-              <Pagination
-                page={pagination.page}
-                totalPages={pagination.totalPages}
-                onPageChange={handlePageChange}
-              />
             )}
           </div>
         )}
