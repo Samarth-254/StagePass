@@ -1,7 +1,37 @@
+import { ConflictError, NotFoundError, ValidationError } from '../errors/AppError';
 import { AdminModel } from '../models/admin.model';
 import { BookingStatus } from '../models/booking.model';
 import { Clock } from '../utils/clock';
 import { centsToNumber } from '../utils/money';
+
+function formatIst(date: Date): string {
+  return new Intl.DateTimeFormat('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(date);
+}
+
+function escapeCsvCell(value: string | number | null | undefined): string {
+  const raw = value === null || value === undefined ? '' : String(value);
+  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  if (/[",\n\r]/.test(safe)) {
+    return `"${safe.replace(/"/g, '""')}"`;
+  }
+  return safe;
+}
+
+function parseCheckInCode(rawCode: string): string | null {
+  const trimmed = rawCode.trim();
+  const withoutPrefix = trimmed.replace(/^STAGEPASS:/i, '').replace(/^#/, '').trim();
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(withoutPrefix)) {
+    return withoutPrefix.toLowerCase();
+  }
+  if (/^[0-9a-f]{8}$/i.test(withoutPrefix)) {
+    return withoutPrefix.toLowerCase();
+  }
+  return null;
+}
 
 /**
  * Provides platform-wide analytics and attendee booking reports for administrators.
@@ -75,6 +105,7 @@ export class AdminService {
         status: item.status,
         bookedAt: item.bookedAt.toISOString(),
         cancelledAt: item.cancelledAt ? item.cancelledAt.toISOString() : null,
+        checkedInAt: item.checkedInAt ? item.checkedInAt.toISOString() : null,
         attendeeName: item.attendeeName ?? item.accountUser.name,
         attendeeEmail: item.attendeeEmail ?? item.accountUser.email,
         attendeePhone: item.attendeePhone,
@@ -91,5 +122,102 @@ export class AdminService {
         totalPages: total === 0 ? 0 : Math.ceil(total / params.limit),
       },
     };
+  }
+
+  async checkInBooking(rawCode: string) {
+    const parsedIdOrPrefix = parseCheckInCode(rawCode);
+    if (!parsedIdOrPrefix) {
+      throw new ValidationError(
+        'Enter a valid 8-character Pass ID, booking UUID, or StagePass QR code.',
+      );
+    }
+
+    const found = await this.adminModel.findBookingForCheckIn(parsedIdOrPrefix);
+    if (!found) {
+      throw new NotFoundError(
+        'No booking found matching this pass code.',
+        undefined,
+        'BOOKING_NOT_FOUND',
+      );
+    }
+
+    if (found.status === 'cancelled') {
+      throw new ConflictError(
+        'Cannot check in a cancelled booking.',
+        undefined,
+        'ALREADY_CANCELLED',
+      );
+    }
+
+    if (found.checkedInAt) {
+      throw new ConflictError(
+        `Ticket already checked in at ${formatIst(found.checkedInAt)} IST.`,
+        undefined,
+        'ALREADY_CHECKED_IN',
+      );
+    }
+
+    const updated = await this.adminModel.markCheckedIn(found.id, this.clock.now());
+    return {
+      id: updated.id,
+      passCode: `#${updated.id.slice(0, 8).toUpperCase()}`,
+      attendeeName: updated.attendeeName ?? updated.accountUser.name,
+      attendeeEmail: updated.attendeeEmail ?? updated.accountUser.email,
+      attendeePhone: updated.attendeePhone,
+      tickets: updated.tickets,
+      status: updated.status,
+      checkedInAt: updated.checkedInAt ? updated.checkedInAt.toISOString() : null,
+      event: {
+        ...updated.event,
+        dateTime: updated.event.dateTime.toISOString(),
+      },
+    };
+  }
+
+  async exportBookingsCsv(params: { eventId?: string; status?: BookingStatus }): Promise<string> {
+    const { items } = await this.adminModel.listBookings({
+      eventId: params.eventId,
+      status: params.status,
+      page: 1,
+      limit: 10000,
+    });
+
+    const header = [
+      'Pass ID',
+      'Attendee Name',
+      'Attendee Email',
+      'Attendee Phone',
+      'Event Name',
+      'Event Code',
+      'Venue',
+      'Event Date (IST)',
+      'Tickets',
+      'Total Paid (INR)',
+      'Status',
+      'Booked At (IST)',
+      'Checked In At (IST)',
+    ].join(',');
+
+    const rows = items.map((item) =>
+      [
+        `#${item.id.slice(0, 8).toUpperCase()}`,
+        item.attendeeName ?? item.accountUser.name,
+        item.attendeeEmail ?? item.accountUser.email,
+        item.attendeePhone ?? '',
+        item.event.name,
+        item.event.eventCode,
+        item.event.venue,
+        formatIst(item.event.dateTime),
+        item.tickets,
+        centsToNumber(item.totalPriceCents).toFixed(2),
+        item.status,
+        formatIst(item.bookedAt),
+        item.checkedInAt ? formatIst(item.checkedInAt) : '',
+      ]
+        .map(escapeCsvCell)
+        .join(','),
+    );
+
+    return `${[header, ...rows].join('\n')}\n`;
   }
 }

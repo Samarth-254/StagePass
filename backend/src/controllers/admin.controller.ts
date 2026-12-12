@@ -23,4 +23,20 @@ export class AdminController {
     const result = await this.adminService.listBookings({ eventId, status, page, limit });
     res.status(200).json(result);
   }
+
+  async checkIn(req: Request, res: Response): Promise<void> {
+    const booking = await this.adminService.checkInBooking(req.body.code);
+    res.status(200).json({ booking });
+  }
+
+  async exportCsv(req: Request, res: Response): Promise<void> {
+    const { eventId, status } = req.query as unknown as {
+      eventId?: string;
+      status?: BookingStatus;
+    };
+    const csv = await this.adminService.exportBookingsCsv({ eventId, status });
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', 'attachment; filename="stagepass-bookings.csv"');
+    res.status(200).send(csv);
+  }
 }

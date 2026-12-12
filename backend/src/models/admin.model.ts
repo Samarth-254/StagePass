@@ -54,6 +54,7 @@ export interface AdminBookingItemRecord {
   status: BookingStatus;
   bookedAt: Date;
   cancelledAt: Date | null;
+  checkedInAt: Date | null;
   attendeeName: string | null;
   attendeeEmail: string | null;
   attendeePhone: string | null;
@@ -246,6 +247,7 @@ export class AdminModel {
         'b.status',
         'b.booked_at',
         'b.cancelled_at',
+        'b.checked_in_at',
         'b.attendee_name',
         'b.attendee_email',
         'b.attendee_phone',
@@ -271,6 +273,7 @@ export class AdminModel {
       status: BookingStatus;
       booked_at: Date;
       cancelled_at: Date | null;
+      checked_in_at: Date | null;
       attendee_name: string | null;
       attendee_email: string | null;
       attendee_phone: string | null;
@@ -293,6 +296,7 @@ export class AdminModel {
         status: row.status,
         bookedAt: new Date(row.booked_at),
         cancelledAt: row.cancelled_at ? new Date(row.cancelled_at) : null,
+        checkedInAt: row.checked_in_at ? new Date(row.checked_in_at) : null,
         attendeeName: row.attendee_name ?? null,
         attendeeEmail: row.attendee_email ?? null,
         attendeePhone: row.attendee_phone ?? null,
@@ -312,5 +316,101 @@ export class AdminModel {
       })),
       total,
     };
+  }
+
+  async findBookingForCheckIn(idOrPrefix: string): Promise<AdminBookingItemRecord | null> {
+    const query = this.db('bookings as b')
+      .join('users as u', 'b.user_id', 'u.id')
+      .join('events as e', 'b.event_id', 'e.id')
+      .select(
+        'b.id',
+        'b.event_id',
+        'b.user_id',
+        'b.tickets',
+        'b.total_price',
+        'b.status',
+        'b.booked_at',
+        'b.cancelled_at',
+        'b.checked_in_at',
+        'b.attendee_name',
+        'b.attendee_email',
+        'b.attendee_phone',
+        'u.name as user_name',
+        'u.email as user_email',
+        'e.event_code',
+        'e.name as event_name',
+        'e.venue as event_venue',
+        'e.category as event_category',
+        'e.date_time as event_date_time',
+      );
+
+    if (idOrPrefix.length === 8) {
+      query.whereRaw('LOWER(b.id::text) LIKE ?', [`${idOrPrefix.toLowerCase()}%`]);
+    } else {
+      query.where('b.id', idOrPrefix);
+    }
+
+    const row = (await query.first()) as
+      | {
+          id: string;
+          event_id: string;
+          user_id: string;
+          tickets: number;
+          total_price: string;
+          status: BookingStatus;
+          booked_at: Date;
+          cancelled_at: Date | null;
+          checked_in_at: Date | null;
+          attendee_name: string | null;
+          attendee_email: string | null;
+          attendee_phone: string | null;
+          user_name: string;
+          user_email: string;
+          event_code: string;
+          event_name: string;
+          event_venue: string;
+          event_category: EventCategory;
+          event_date_time: Date;
+        }
+      | undefined;
+
+    if (!row) return null;
+
+    return {
+      id: row.id,
+      eventId: row.event_id,
+      userId: row.user_id,
+      tickets: Number(row.tickets),
+      totalPriceCents: toCents(row.total_price),
+      status: row.status,
+      bookedAt: new Date(row.booked_at),
+      cancelledAt: row.cancelled_at ? new Date(row.cancelled_at) : null,
+      checkedInAt: row.checked_in_at ? new Date(row.checked_in_at) : null,
+      attendeeName: row.attendee_name ?? null,
+      attendeeEmail: row.attendee_email ?? null,
+      attendeePhone: row.attendee_phone ?? null,
+      accountUser: {
+        id: row.user_id,
+        name: row.user_name,
+        email: row.user_email,
+      },
+      event: {
+        id: row.event_id,
+        eventCode: row.event_code,
+        name: row.event_name,
+        venue: row.event_venue,
+        category: row.event_category,
+        dateTime: new Date(row.event_date_time),
+      },
+    };
+  }
+
+  async markCheckedIn(bookingId: string, now: Date): Promise<AdminBookingItemRecord> {
+    await this.db('bookings').where({ id: bookingId }).update({ checked_in_at: now });
+    const updated = await this.findBookingForCheckIn(bookingId);
+    if (!updated) {
+      throw new Error('Booking disappeared after check-in update');
+    }
+    return updated;
   }
 }
