@@ -295,7 +295,7 @@ export function EventForm({
               <span>{isUploading ? 'Uploading...' : 'Upload image'}</span>
               <input
                 type="file"
-                accept="image/jpeg,image/png,image/webp,image/gif"
+                accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
                 disabled={isUploading}
                 onChange={handleImageFileChange}
                 className="sr-only"

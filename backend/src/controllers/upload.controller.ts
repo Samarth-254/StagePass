@@ -9,6 +9,7 @@ const MIME_TO_EXT: Record<string, string> = {
   'image/png': 'png',
   'image/webp': 'webp',
   'image/gif': 'gif',
+  'image/avif': 'avif',
 };
 
 function matchesImageMagicBytes(buf: Buffer, mime: string): boolean {
@@ -39,6 +40,13 @@ function matchesImageMagicBytes(buf: Buffer, mime: string): boolean {
       buf.subarray(8, 12).toString('ascii') === 'WEBP'
     );
   }
+  if (mime === 'image/avif') {
+    if (buf.length < 12 || buf.subarray(4, 8).toString('ascii') !== 'ftyp') {
+      return false;
+    }
+    const brandWindow = buf.subarray(8, Math.min(buf.length, 64)).toString('ascii');
+    return brandWindow.includes('avif') || brandWindow.includes('avis');
+  }
   return false;
 }
 
@@ -56,7 +64,7 @@ export class UploadController {
     const contentType = req.headers['content-type']?.split(';')[0].trim().toLowerCase() ?? '';
     const ext = MIME_TO_EXT[contentType];
     if (!ext) {
-      throw new ValidationError('Unsupported image type. Use JPEG, PNG, WebP, or GIF.');
+      throw new ValidationError('Unsupported image type. Use JPEG, PNG, WebP, GIF, or AVIF.');
     }
 
     if (!Buffer.isBuffer(req.body) || req.body.length === 0) {

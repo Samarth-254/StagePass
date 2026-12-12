@@ -17,7 +17,7 @@ export function createUploadRouter(
     authenticate,
     authorize('admin'),
     express.raw({
-      type: ['image/jpeg', 'image/png', 'image/webp', 'image/gif'],
+      type: ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif'],
       limit: '3mb',
     }),
     asyncHandler((req, res) => uploadController.uploadImage(req, res)),
