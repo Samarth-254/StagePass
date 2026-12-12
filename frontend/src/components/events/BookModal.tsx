@@ -9,6 +9,7 @@ import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
 import { Modal } from '../ui/Modal';
 import { TicketStepper } from './TicketStepper';
+import { createIdempotencyKey } from '../../utils/idempotencyKey';
 
 export interface AttendeeDetails {
   name: string;
@@ -32,6 +33,7 @@ interface BookModalProps {
   isSubmitting: boolean;
   onClose: () => void;
   onConfirm: (tickets: number, attendee: AttendeeDetails) => void;
+  onIdempotencyKeyChange?: (key: string) => void;
 }
 
 export function BookModal({
@@ -40,6 +42,7 @@ export function BookModal({
   isSubmitting,
   onClose,
   onConfirm,
+  onIdempotencyKeyChange,
 }: BookModalProps) {
   const auth = useContext(AuthContext);
   const [step, setStep] = useState<'details' | 'otp'>('details');
@@ -57,6 +60,7 @@ export function BookModal({
     if (isOpen) {
       setStep('details');
       setTickets(1);
+      onIdempotencyKeyChange?.(createIdempotencyKey());
       setName(auth?.user?.name ?? '');
       setEmail(auth?.user?.email ?? '');
       setPhone(auth?.user?.phone ?? '');
@@ -64,7 +68,7 @@ export function BookModal({
       setOtpError(null);
       setErrors({});
     }
-  }, [isOpen, event?.id, auth?.user?.name, auth?.user?.email, auth?.user?.phone]);
+  }, [isOpen, event?.id, auth?.user?.name, auth?.user?.email, auth?.user?.phone, onIdempotencyKeyChange]);
 
   if (!event) {
     return null;
@@ -159,7 +163,10 @@ export function BookModal({
               value={tickets}
               max={event.seatsAvailable}
               disabled={busy}
-              onChange={setTickets}
+              onChange={(nextTickets) => {
+                setTickets(nextTickets);
+                onIdempotencyKeyChange?.(createIdempotencyKey());
+              }}
             />
           </div>
 

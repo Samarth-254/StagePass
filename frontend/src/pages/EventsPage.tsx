@@ -34,6 +34,7 @@ export function EventsPage() {
   const bookMutation = useBookEvent();
 
   const [selectedEvent, setSelectedEvent] = useState<EventItem | null>(null);
+  const idempotencyKeyRef = useRef<string | undefined>(undefined);
   const [detailEvent, setDetailEvent] = useState<EventItem | null>(null);
   const [confirmedBooking, setConfirmedBooking] = useState<{
     booking: BookingItem;
@@ -178,6 +179,7 @@ export function EventsPage() {
         attendeeEmail: attendee.email,
         attendeePhone: attendee.phone,
         verificationToken: attendee.verificationToken,
+        idempotencyKey: idempotencyKeyRef.current,
       });
       setSelectedEvent(null);
       setConfirmedBooking({ booking: res.booking, attendee });
@@ -462,6 +464,9 @@ export function EventsPage() {
         isSubmitting={bookMutation.isPending}
         onClose={() => setSelectedEvent(null)}
         onConfirm={handleConfirmBooking}
+        onIdempotencyKeyChange={(key) => {
+          idempotencyKeyRef.current = key;
+        }}
       />
 
       <BookingSuccessModal

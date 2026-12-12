@@ -8,6 +8,7 @@ export interface BookEventPayload {
   attendeeEmail?: string;
   attendeePhone?: string;
   verificationToken?: string;
+  idempotencyKey?: string;
 }
 
 export const bookingsApi = {
@@ -32,7 +33,12 @@ export const bookingsApi = {
   },
 
   async book(eventId: string, payload: BookEventPayload): Promise<BookingResponse> {
-    const { data } = await httpClient.post<BookingResponse>(`/events/${eventId}/book`, payload);
+    const { idempotencyKey, ...body } = payload;
+    const { data } = await httpClient.post<BookingResponse>(
+      `/events/${eventId}/book`,
+      body,
+      idempotencyKey ? { headers: { 'Idempotency-Key': idempotencyKey } } : undefined,
+    );
     return data;
   },
 

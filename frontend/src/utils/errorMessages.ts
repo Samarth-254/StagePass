@@ -10,6 +10,7 @@ const ERROR_MESSAGE_MAP: Record<string, string> = {
   BOOKING_NOT_FOUND: 'This booking could not be found.',
   ALREADY_CANCELLED: 'This booking is already cancelled.',
   ALREADY_CHECKED_IN: 'This ticket has already been checked in.',
+  IDEMPOTENCY_KEY_REUSED: 'This booking request key was already used for a different selection.',
   INVALID_JSON: 'Invalid request format.',
   INVALID_CURSOR: 'Pagination cursor is invalid. Refreshing the list.',
   PAYLOAD_TOO_LARGE: 'The submitted data is too large.',
