@@ -1,0 +1,204 @@
+{
+  "generatedAt": "2026-12-12T19:52:03.779Z",
+  "scenarios": [
+    {
+      "scenario": "1. 100 users vs 10 seats",
+      "requests": 100,
+      "statusHistogram": {
+        "201": 10,
+        "409": 90
+      },
+      "p50Ms": 5739,
+      "p95Ms": 7319.7,
+      "maxMs": 7463.3,
+      "wallTimeMs": 7502.9,
+      "throughputReqPerSec": 13.3,
+      "invariantsPassed": true
+    },
+    {
+      "scenario": "2. 100 users random 1-3 tickets vs 50 seats",
+      "requests": 100,
+      "statusHistogram": {
+        "201": 26,
+        "409": 74
+      },
+      "p50Ms": 7411.6,
+      "p95Ms": 8916.1,
+      "maxMs": 9204.2,
+      "wallTimeMs": 9209.6,
+      "throughputReqPerSec": 10.9,
+      "invariantsPassed": true,
+      "seed": 20261213
+    },
+    {
+      "scenario": "3. 1 user 50 parallel vs 20 seats",
+      "requests": 50,
+      "statusHistogram": {
+        "201": 20,
+        "409": 30
+      },
+      "p50Ms": 4936.6,
+      "p95Ms": 5954.6,
+      "maxMs": 6008,
+      "wallTimeMs": 6013.9,
+      "throughputReqPerSec": 8.3,
+      "invariantsPassed": true
+    },
+    {
+      "scenario": "4. 100 users compete for 1 seat",
+      "requests": 100,
+      "statusHistogram": {
+        "201": 1,
+        "409": 99
+      },
+      "p50Ms": 3458.5,
+      "p95Ms": 5102.7,
+      "maxMs": 5320.3,
+      "wallTimeMs": 5326.9,
+      "throughputReqPerSec": 18.8,
+      "invariantsPassed": true
+    },
+    {
+      "scenario": "5. 30 parallel cancels same booking",
+      "requests": 30,
+      "statusHistogram": {
+        "200": 1,
+        "409": 29
+      },
+      "p50Ms": 2002,
+      "p95Ms": 3201,
+      "maxMs": 3305.1,
+      "wallTimeMs": 3308,
+      "throughputReqPerSec": 9.1,
+      "invariantsPassed": true
+    },
+    {
+      "scenario": "6. 40 users book-cancel-book churn",
+      "requests": 70,
+      "statusHistogram": {
+        "200": 15,
+        "201": 30,
+        "409": 25
+      },
+      "p50Ms": 4200.9,
+      "p95Ms": 6229.7,
+      "maxMs": 7104.6,
+      "wallTimeMs": 11888.3,
+      "throughputReqPerSec": 5.9,
+      "invariantsPassed": true
+    },
+    {
+      "scenario": "7. 50 parallel add-seats (+10 each)",
+      "requests": 50,
+      "statusHistogram": {
+        "200": 50
+      },
+      "p50Ms": 1178.8,
+      "p95Ms": 1354.5,
+      "maxMs": 1374.8,
+      "wallTimeMs": 1380.1,
+      "throughputReqPerSec": 36.2,
+      "invariantsPassed": true
+    },
+    {
+      "scenario": "8. 50 bookings vs delete race",
+      "requests": 51,
+      "statusHistogram": {
+        "201": 47,
+        "204": 1,
+        "404": 3
+      },
+      "p50Ms": 5430.2,
+      "p95Ms": 9839.5,
+      "maxMs": 10206.2,
+      "wallTimeMs": 10210.9,
+      "throughputReqPerSec": 5,
+      "invariantsPassed": true
+    },
+    {
+      "scenario": "9. 30 bookings vs price updates",
+      "requests": 32,
+      "statusHistogram": {
+        "200": 2,
+        "201": 30
+      },
+      "p50Ms": 3646.4,
+      "p95Ms": 6022,
+      "maxMs": 6214.6,
+      "wallTimeMs": 6218.5,
+      "throughputReqPerSec": 5.1,
+      "invariantsPassed": true
+    },
+    {
+      "scenario": "10. 20 parallel duplicate eventCode",
+      "requests": 20,
+      "statusHistogram": {
+        "201": 1,
+        "409": 19
+      },
+      "p50Ms": 566.5,
+      "p95Ms": 649.4,
+      "maxMs": 649.4,
+      "wallTimeMs": 652.7,
+      "throughputReqPerSec": 30.6,
+      "invariantsPassed": true
+    },
+    {
+      "scenario": "11. 20 parallel duplicate email register",
+      "requests": 20,
+      "statusHistogram": {
+        "201": 1,
+        "409": 19
+      },
+      "p50Ms": 2439,
+      "p95Ms": 2559.2,
+      "maxMs": 2559.2,
+      "wallTimeMs": 2560.5,
+      "throughputReqPerSec": 7.8,
+      "invariantsPassed": true
+    },
+    {
+      "scenario": "12. Mixed storm (~100 concurrent ops)",
+      "requests": 110,
+      "statusHistogram": {
+        "200": 80,
+        "201": 30
+      },
+      "p50Ms": 4064.8,
+      "p95Ms": 4619.4,
+      "maxMs": 4697.7,
+      "wallTimeMs": 6385,
+      "throughputReqPerSec": 17.2,
+      "invariantsPassed": true
+    },
+    {
+      "scenario": "13. Event-start 1ms boundary",
+      "requests": 2,
+      "statusHistogram": {
+        "201": 1,
+        "409": 1
+      },
+      "p50Ms": 662.1,
+      "p95Ms": 662.1,
+      "maxMs": 662.1,
+      "wallTimeMs": 1305.5,
+      "throughputReqPerSec": 1.5,
+      "invariantsPassed": true
+    },
+    {
+      "scenario": "14. Cursor walk under concurrent writes",
+      "requests": 16,
+      "statusHistogram": {
+        "200": 6,
+        "201": 5,
+        "204": 5
+      },
+      "p50Ms": 382.1,
+      "p95Ms": 665.9,
+      "maxMs": 665.9,
+      "wallTimeMs": 4746.5,
+      "throughputReqPerSec": 3.4,
+      "invariantsPassed": true
+    }
+  ]
+}
