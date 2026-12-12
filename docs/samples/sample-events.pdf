@@ -1,0 +1,56 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>
+endobj
+4 0 obj
+<< /Length 1285 >>
+stream
+BT
+/F1 10 Tf
+40 760 Td
+14 TL
+(STAGEPASS 2027 EVENT SCHEDULE) Tj T*
+(All times are in IST \(Asia/Kolkata\).) Tj T*
+(------------------------------------------------------------------------) Tj T*
+(1. Code: CON-DEL-271 | Name: Sunburn Arena Delhi | Venue: JLN Stadium, New Delhi) Tj T*
+(   Category: concert | Date: 2027-02-14 | Time: 19:00 | Price: 1799 | Seats: 800) Tj T*
+() Tj T*
+(2. Code: CNF-BLR-272 | Name: React India Summit | Venue: KTPO, Bengaluru) Tj T*
+(   Category: conference | Date: 2027-03-05 | Time: 09:30 | Price: 2499 | Seats: 450) Tj T*
+() Tj T*
+(3. \(No Code\) | Name: Acoustic Rooftop Session | Venue: Khar Social, Mumbai) Tj T*
+(   Category: concert | Date: 2027-03-18 | Time: 20:00 | Price: 0 | Seats: 120) Tj T*
+() Tj T*
+(4. Code: SPT-CHE-274 | Name: Chennai Super Slam | Venue: SDAT Tennis Stadium, Chennai) Tj T*
+(   Category: sports | Date: 2027-04-02 | Time: 17:30 | Price: 850 | Seats: 600) Tj T*
+() Tj T*
+(5. Code: THR-HYD-275 | Name: Monsoon Improv Night | Venue: Lamakaan, Hyderabad) Tj T*
+(   Category: theatre | Date: 2027-04-20 | Time: 19:30 | Price: 450 | Seats: 150) Tj T*
+() Tj T*
+(6. Code: PAST-ERR-01 | Name: Expired Heritage Walk | Venue: Old Delhi) Tj T*
+(   Category: theatre | Date: 2024-01-10 | Time: 08:00 | Price: 300 | Seats: 40) Tj T*
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000001578 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+1648
+%%EOF
