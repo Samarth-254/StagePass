@@ -1,5 +1,7 @@
 import { BookingItem } from '../../types/booking';
 import { formatLocalDateTime, formatPrice } from '../../utils/format';
+import { downloadBookingIcs } from '../../utils/icsExport';
+import { downloadBookingPdfTicket } from '../../utils/pdfTicket';
 import { EventArtwork } from '../events/EventArtwork';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
@@ -91,7 +93,31 @@ export function BookingCard({ booking, onSelect, onCancel }: BookingCardProps) {
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {!isCancelled && (
+              <>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    downloadBookingPdfTicket(booking);
+                  }}
+                >
+                  Download PDF
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    downloadBookingIcs(booking);
+                  }}
+                >
+                  Calendar
+                </Button>
+              </>
+            )}
             {booking.canCancel === true && (
               <Button
                 variant="secondary"

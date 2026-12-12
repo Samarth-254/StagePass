@@ -1,13 +1,17 @@
 import { useMemo, useState } from 'react';
 import { AdminBookingItem } from '../../types/admin';
-import { BookingStatus } from '../../types/booking';
+import { BookingItem, BookingStatus } from '../../types/booking';
 import { EventItem } from '../../types/event';
+import { CATEGORY_LABELS } from '../../utils/constants';
 import { formatLocalDateTime, formatPrice } from '../../utils/format';
+import { downloadBookingIcs } from '../../utils/icsExport';
+import { downloadBookingPdfTicket } from '../../utils/pdfTicket';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { EmptyState } from '../ui/EmptyState';
 import { Modal } from '../ui/Modal';
 import { Pagination } from '../ui/Pagination';
+import { QrCodeCanvas } from '../ui/QrCodeCanvas';
 import { Select } from '../ui/Select';
 import { Spinner } from '../ui/Spinner';
 
@@ -184,75 +188,153 @@ export function AdminBookingsSection({
         isOpen={Boolean(selectedBooking)}
         onClose={() => setSelectedBooking(null)}
         title="Attendee & Booking Details"
-        maxWidthClass="max-w-lg"
+        maxWidthClass="max-w-xl"
       >
-        {selectedBooking && (
-          <div className="space-y-4">
-            <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 p-4">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-rose-600">
-                  Pass #{selectedBooking.id.slice(0, 8).toUpperCase()}
+        {selectedBooking && (() => {
+          const asBookingItem: BookingItem = {
+            id: selectedBooking.id,
+            eventId: selectedBooking.eventId,
+            userId: selectedBooking.userId,
+            tickets: selectedBooking.tickets,
+            totalPrice: selectedBooking.totalPrice,
+            status: selectedBooking.status,
+            bookedAt: selectedBooking.bookedAt,
+            cancelledAt: selectedBooking.cancelledAt,
+            canCancel: false,
+            event: {
+              id: selectedBooking.event.id,
+              name: selectedBooking.event.name,
+              eventCode: selectedBooking.event.eventCode,
+              venue: selectedBooking.event.venue,
+              dateTime: selectedBooking.event.dateTime,
+            },
+          };
+
+          return (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-bold uppercase tracking-wider text-rose-600">
+                    Pass #{selectedBooking.id.slice(0, 8).toUpperCase()}
+                  </p>
+                  <p className="mt-0.5 font-display text-lg font-bold text-slate-900">
+                    {selectedBooking.attendeeName}
+                  </p>
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                    <Badge variant={selectedBooking.status === 'cancelled' ? 'slate' : 'emerald'}>
+                      {selectedBooking.status === 'cancelled' ? 'Cancelled' : 'Confirmed'}
+                    </Badge>
+                    <Badge variant={selectedBooking.checkedInAt ? 'sky' : 'amber'}>
+                      {selectedBooking.checkedInAt ? 'Checked in' : 'Not checked in'}
+                    </Badge>
+                  </div>
+                </div>
+                <div className="flex shrink-0 flex-col items-center">
+                  <QrCodeCanvas value={`STAGEPASS:${selectedBooking.id}`} size={96} />
+                  <span className="mt-1 text-[10px] font-semibold text-slate-500">QR Pass</span>
+                </div>
+              </div>
+
+              <dl className="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-white p-4 text-sm sm:grid-cols-2">
+                <div>
+                  <dt className="text-xs font-semibold text-slate-400">Attendee Email</dt>
+                  <dd className="mt-0.5 break-all font-medium text-slate-900">
+                    {selectedBooking.attendeeEmail}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-semibold text-slate-400">Phone Number</dt>
+                  <dd className="mt-0.5 font-medium text-slate-900">
+                    {selectedBooking.attendeePhone || 'Not provided'}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-semibold text-slate-400">Account Holder</dt>
+                  <dd className="mt-0.5 break-all text-slate-700">
+                    {selectedBooking.accountUser.name} ({selectedBooking.accountUser.email})
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-semibold text-slate-400">Booked On</dt>
+                  <dd className="mt-0.5 text-slate-700">
+                    {formatLocalDateTime(selectedBooking.bookedAt)}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-semibold text-slate-400">Check-in Status</dt>
+                  <dd className="mt-0.5 text-slate-700">
+                    {selectedBooking.checkedInAt
+                      ? `Checked in at ${formatLocalDateTime(selectedBooking.checkedInAt)}`
+                      : 'Pending gate check-in'}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-semibold text-slate-400">QR Payload</dt>
+                  <dd className="mt-0.5 break-all font-mono text-xs text-slate-600">
+                    STAGEPASS:{selectedBooking.id}
+                  </dd>
+                </div>
+                {selectedBooking.cancelledAt && (
+                  <div className="sm:col-span-2">
+                    <dt className="text-xs font-semibold text-slate-400">Cancelled On</dt>
+                    <dd className="mt-0.5 font-medium text-rose-600">
+                      {formatLocalDateTime(selectedBooking.cancelledAt)}
+                    </dd>
+                  </div>
+                )}
+              </dl>
+
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold uppercase tracking-wider text-rose-600">
+                    {selectedBooking.event.eventCode}
+                  </span>
+                  <Badge variant="slate">
+                    {CATEGORY_LABELS[selectedBooking.event.category]}
+                  </Badge>
+                </div>
+                <p className="mt-1 font-semibold text-slate-900">{selectedBooking.event.name}</p>
+                <p className="mt-0.5 text-xs text-slate-600">
+                  {selectedBooking.event.venue} &middot;{' '}
+                  {formatLocalDateTime(selectedBooking.event.dateTime)}
                 </p>
-                <p className="mt-0.5 font-display text-lg font-bold text-slate-900">
-                  {selectedBooking.attendeeName}
-                </p>
+                <div className="mt-3 flex items-center justify-between border-t border-slate-200 pt-2.5">
+                  <span className="text-slate-600">
+                    {selectedBooking.tickets}{' '}
+                    {selectedBooking.tickets === 1 ? 'ticket' : 'tickets'}
+                  </span>
+                  <span className="font-display text-lg font-extrabold text-slate-900">
+                    {formatPrice(selectedBooking.totalPrice)}
+                  </span>
+                </div>
               </div>
-              <Badge variant={selectedBooking.status === 'cancelled' ? 'slate' : 'emerald'}>
-                {selectedBooking.status === 'cancelled' ? 'Cancelled' : 'Confirmed'}
-              </Badge>
-            </div>
 
-            <dl className="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-white p-4 text-sm sm:grid-cols-2">
-              <div>
-                <dt className="text-xs font-semibold text-slate-400">Attendee Email</dt>
-                <dd className="mt-0.5 font-medium text-slate-900">
-                  {selectedBooking.attendeeEmail}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs font-semibold text-slate-400">Phone Number</dt>
-                <dd className="mt-0.5 font-medium text-slate-900">
-                  {selectedBooking.attendeePhone || 'Not provided'}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs font-semibold text-slate-400">Account Holder</dt>
-                <dd className="mt-0.5 text-slate-700">
-                  {selectedBooking.accountUser.name} ({selectedBooking.accountUser.email})
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs font-semibold text-slate-400">Booked On</dt>
-                <dd className="mt-0.5 text-slate-700">
-                  {formatLocalDateTime(selectedBooking.bookedAt)}
-                </dd>
-              </div>
-            </dl>
-
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm">
-              <p className="font-semibold text-slate-900">{selectedBooking.event.name}</p>
-              <p className="mt-0.5 text-xs text-slate-600">
-                {selectedBooking.event.venue} &middot;{' '}
-                {formatLocalDateTime(selectedBooking.event.dateTime)}
-              </p>
-              <div className="mt-3 flex items-center justify-between border-t border-slate-200 pt-2.5">
-                <span className="text-slate-600">
-                  {selectedBooking.tickets}{' '}
-                  {selectedBooking.tickets === 1 ? 'ticket' : 'tickets'}
-                </span>
-                <span className="font-display text-lg font-extrabold text-slate-900">
-                  {formatPrice(selectedBooking.totalPrice)}
-                </span>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() =>
+                      downloadBookingPdfTicket(asBookingItem, selectedBooking.attendeeName)
+                    }
+                  >
+                    Download PDF
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => downloadBookingIcs(asBookingItem)}
+                  >
+                    Add to Calendar
+                  </Button>
+                </div>
+                <Button variant="secondary" onClick={() => setSelectedBooking(null)}>
+                  Close
+                </Button>
               </div>
             </div>
-
-            <div className="flex justify-end">
-              <Button variant="secondary" onClick={() => setSelectedBooking(null)}>
-                Close
-              </Button>
-            </div>
-          </div>
-        )}
+          );
+        })()}
       </Modal>
     </div>
   );
