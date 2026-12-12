@@ -1,6 +1,20 @@
 import { execSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import {
+  aggregateLayerCoverage,
+  AuditFindingRow,
+  CoverageSummaryJson,
+  parseAuditFindings,
+  parseVitestSummary,
+  VitestJsonLike,
+} from './reportParsers';
+
+interface JestAssertionResult {
+  title: string;
+  fullName: string;
+  status: 'passed' | 'failed' | 'pending' | 'skipped' | 'todo';
+}
 
 interface JestJsonResult {
   numTotalTestSuites: number;
@@ -11,18 +25,11 @@ interface JestJsonResult {
   numFailedTests: number;
   startTime: number;
   success: boolean;
-  testResults: Array<{ startTime: number; endTime: number }>;
-}
-
-interface VitestJsonResult {
-  numTotalTestSuites: number;
-  numPassedTestSuites: number;
-  numFailedTestSuites: number;
-  numTotalTests: number;
-  numPassedTests: number;
-  numFailedTests: number;
-  startTime: number;
-  success: boolean;
+  testResults: Array<{
+    startTime: number;
+    endTime: number;
+    assertionResults?: JestAssertionResult[];
+  }>;
 }
 
 interface StressMetricsFile {
@@ -38,15 +45,6 @@ interface StressMetricsFile {
     throughputReqPerSec: number;
     invariantsPassed: boolean;
   }>;
-}
-
-interface AuditSummary {
-  info: number;
-  low: number;
-  moderate: number;
-  high: number;
-  critical: number;
-  total: number;
 }
 
 const repoRoot = path.resolve(__dirname, '../..');
@@ -76,35 +74,22 @@ function durationSec(res: JestJsonResult): string {
   return `${((maxEnd - minStart) / 1000).toFixed(1)}s`;
 }
 
-function parseAudit(rawJson: string): AuditSummary {
-  try {
-    const parsed = JSON.parse(rawJson) as {
-      metadata?: { vulnerabilities?: Partial<AuditSummary> };
-    };
-    const v = parsed.metadata?.vulnerabilities ?? {};
-    return {
-      info: v.info ?? 0,
-      low: v.low ?? 0,
-      moderate: v.moderate ?? 0,
-      high: v.high ?? 0,
-      critical: v.critical ?? 0,
-      total: v.total ?? 0,
-    };
-  } catch {
-    return { info: 0, low: 0, moderate: 0, high: 0, critical: 0, total: 0 };
-  }
-}
-
 function main(): void {
   fs.mkdirSync(reportsDir, { recursive: true });
 
-  console.log('Running backend unit tests with coverage...');
+  console.log('Running backend unit + integration suites for combined coverage...');
   runCmd(
-    'npx jest --selectProjects unit --coverage --json --outputFile ../docs/test-reports/unit.json',
+    'npx jest --selectProjects unit integration --coverage --runInBand --json --outputFile ../docs/test-reports/unit-integration.json',
     backendDir,
   );
 
-  console.log('Running backend integration tests...');
+  console.log('Running backend unit suite for suite breakdown...');
+  runCmd(
+    'npx jest --selectProjects unit --json --outputFile ../docs/test-reports/unit.json',
+    backendDir,
+  );
+
+  console.log('Running backend integration suite for suite breakdown...');
   runCmd(
     'npx jest --selectProjects integration --runInBand --json --outputFile ../docs/test-reports/integration.json',
     backendDir,
@@ -131,8 +116,12 @@ function main(): void {
   );
 
   console.log('Running npm audit (--omit=dev)...');
-  const backendAudit = parseAudit(runCmd('npm audit --omit=dev --json', backendDir, true));
-  const frontendAudit = parseAudit(runCmd('npm audit --omit=dev --json', frontendDir, true));
+  const backendAuditRaw = JSON.parse(
+    runCmd('npm audit --omit=dev --json', backendDir, true) || '{}',
+  ) as { vulnerabilities?: Record<string, unknown> };
+  const frontendAuditRaw = JSON.parse(
+    runCmd('npm audit --omit=dev --json', frontendDir, true) || '{}',
+  ) as { vulnerabilities?: Record<string, unknown> };
 
   const unitJson = readJson<JestJsonResult>(path.join(reportsDir, 'unit.json'));
   const intJson = readJson<JestJsonResult>(path.join(reportsDir, 'integration.json'));
@@ -140,16 +129,17 @@ function main(): void {
   const stressRuns = [1, 2, 3].map((i) =>
     readJson<JestJsonResult>(path.join(reportsDir, `stress-run-${i}.json`)),
   );
-  const feJson = readJson<VitestJsonResult>(path.join(reportsDir, 'frontend.json'));
+  const feJson = readJson<VitestJsonLike>(path.join(reportsDir, 'frontend.json'));
+  const feSummary = parseVitestSummary(feJson);
   const stressMetrics = readJson<StressMetricsFile>(path.join(reportsDir, 'stress-metrics.json'));
-  const covSummary = readJson<{
-    total: {
-      statements: { pct: number };
-      branches: { pct: number };
-      functions: { pct: number };
-      lines: { pct: number };
-    };
-  }>(path.join(backendDir, 'coverage/coverage-summary.json'));
+  const covSummary = readJson<CoverageSummaryJson>(
+    path.join(backendDir, 'coverage/coverage-summary.json'),
+  );
+  const layerCov = aggregateLayerCoverage(covSummary);
+  const auditFindings: AuditFindingRow[] = [
+    ...parseAuditFindings(backendAuditRaw, 'Backend'),
+    ...parseAuditFindings(frontendAuditRaw, 'Frontend'),
+  ];
 
   const lines: string[] = [
     '# Automated Test & Hardening Report',
@@ -157,38 +147,40 @@ function main(): void {
     `- **Generated at:** ${new Date().toISOString()}`,
     `- **Node.js:** ${process.version}`,
     '- **Database:** PostgreSQL (Neon serverless, isolated test DB)',
+    '- **Coverage Source:** Combined Backend Unit + Integration suites (`jest --selectProjects unit integration --coverage --runInBand`)',
     '',
     '## Suite Summary',
     '',
-    '| Suite | Suites | Tests | Passed | Failed | Duration |',
+    '| Suite | Suites / Files | Tests | Passed | Failed | Duration |',
     '|---|---:|---:|---:|---:|---:|',
     `| Backend Unit | ${unitJson.numTotalTestSuites} | ${unitJson.numTotalTests} | ${unitJson.numPassedTests} | ${unitJson.numFailedTests} | ${durationSec(unitJson)} |`,
     `| Backend Integration | ${intJson.numTotalTestSuites} | ${intJson.numTotalTests} | ${intJson.numPassedTests} | ${intJson.numFailedTests} | ${durationSec(intJson)} |`,
     `| Backend Security & Fuzz | ${secJson.numTotalTestSuites} | ${secJson.numTotalTests} | ${secJson.numPassedTests} | ${secJson.numFailedTests} | ${durationSec(secJson)} |`,
     `| Backend Stress (Run 3) | ${stressRuns[2].numTotalTestSuites} | ${stressRuns[2].numTotalTests} | ${stressRuns[2].numPassedTests} | ${stressRuns[2].numFailedTests} | ${durationSec(stressRuns[2])} |`,
-    `| Frontend (Vitest) | ${feJson.numTotalTestSuites} | ${feJson.numTotalTests} | ${feJson.numPassedTests} | ${feJson.numFailedTests} | - |`,
+    `| Frontend (Vitest) | ${feSummary.suites} | ${feSummary.tests} | ${feSummary.passed} | ${feSummary.failed} | - |`,
     '',
-    '## Backend Unit Coverage',
+    '## Combined Backend Coverage (Unit + Integration)',
     '',
-    '| Metric | Coverage |',
-    '|---|---:|',
-    `| Statements | ${covSummary.total.statements.pct}% |`,
-    `| Branches | ${covSummary.total.branches.pct}% |`,
-    `| Functions | ${covSummary.total.functions.pct}% |`,
-    `| Lines | ${covSummary.total.lines.pct}% |`,
+    '| Scope | Statements | Branches | Functions | Lines |',
+    '|---|---:|---:|---:|---:|',
+    `| **Overall** | **${covSummary.total.statements.pct}%** | **${covSummary.total.branches.pct}%** | **${covSummary.total.functions.pct}%** | **${covSummary.total.lines.pct}%** |`,
+    ...layerCov.map(
+      (l) =>
+        `| \`src/${l.layer}/\` | ${l.statementsPct}% | ${l.branchesPct}% | ${l.functionsPct}% | ${l.linesPct}% |`,
+    ),
     '',
     '## Concurrency & Stress Results (`stress-metrics.json`)',
     '',
-    '| Scenario | Requests | Outcomes | p50 (ms) | p95 (ms) | Max (ms) | Throughput (req/s) | Invariants |',
+    '| Scenario | Requests | Status Histogram | p50 (ms) | p95 (ms) | Max (ms) | Throughput (req/s) | Invariants |',
     '|---|---:|---|---:|---:|---:|---:|---|',
   ];
 
   for (const s of stressMetrics.scenarios) {
-    const outcomes = Object.entries(s.statusHistogram)
-      .map(([code, count]) => `${code}:${count}`)
+    const histogram = Object.entries(s.statusHistogram)
+      .map(([code, count]) => `${code}x${count}`)
       .join(', ');
     lines.push(
-      `| ${s.scenario} | ${s.requests} | ${outcomes} | ${s.p50Ms} | ${s.p95Ms} | ${s.maxMs} | ${s.throughputReqPerSec} | ${s.invariantsPassed ? 'PASS' : 'FAIL'} |`,
+      `| ${s.scenario} | ${s.requests} | ${histogram} | ${s.p50Ms} | ${s.p95Ms} | ${s.maxMs} | ${s.throughputReqPerSec} | ${s.invariantsPassed ? 'PASS' : 'FAIL'} |`,
     );
   }
 
@@ -207,25 +199,38 @@ function main(): void {
 
   lines.push(
     '',
-    '## Security & Robustness Checklist',
+    '## Security & Fuzz Named Test Cases',
     '',
-    '| Check | Status |',
+    '| Test Case | Status |',
     '|---|---|',
-    '| JWT signature tamper, alg=none, wrong secret, expired, non-UUID sub, deleted user -> 401 | PASS |',
-    '| Non-admin role on admin endpoints -> 403 | PASS |',
-    '| IDOR protection on /bookings/me and /bookings/:id/cancel -> 404 | PASS |',
-    '| Mass assignment & prototype pollution blocked | PASS |',
-    '| SQL injection & LIKE wildcards treated as literal text | PASS |',
-    '| Invalid tickets/seats matrix & DB-edge inputs (null bytes, NUMERIC overflow, bad dates) -> 400 | PASS |',
-    '| Helmet headers, no X-Powered-By, strict CORS origin + Idempotency-Key | PASS |',
-    `| Seeded route fuzz harness (50 iterations, seed 20261213, 0 x 5xx) | ${secJson.success ? 'PASS' : 'FAIL'} |`,
+  );
+
+  for (const suite of secJson.testResults) {
+    for (const testCase of suite.assertionResults ?? []) {
+      const statusLabel = testCase.status === 'passed' ? 'PASS' : testCase.status.toUpperCase();
+      lines.push(`| ${testCase.title.replace(/\|/g, '\\|')} | ${statusLabel} |`);
+    }
+  }
+
+  lines.push(
     '',
     '## Dependency Audit (`npm audit --omit=dev`)',
     '',
-    '| Package Scope | Critical | High | Moderate | Low | Total |',
-    '|---|---:|---:|---:|---:|---:|',
-    `| Backend | ${backendAudit.critical} | ${backendAudit.high} | ${backendAudit.moderate} | ${backendAudit.low} | ${backendAudit.total} |`,
-    `| Frontend | ${frontendAudit.critical} | ${frontendAudit.high} | ${frontendAudit.moderate} | ${frontendAudit.low} | ${frontendAudit.total} |`,
+    '| Scope | Package | Severity | Advisory | Vulnerable Range | Fix Available | Dependency | Reachable in Prod | Recommendation |',
+    '|---|---|---|---|---|---|---|---|---|',
+  );
+
+  if (auditFindings.length === 0) {
+    lines.push('| All | None | - | No production vulnerabilities reported | - | - | - | - | - |');
+  } else {
+    for (const f of auditFindings) {
+      lines.push(
+        `| ${f.scope} | \`${f.packageName}\` | ${f.severity} | ${f.title.replace(/\|/g, '\\|')} | \`${f.range}\` | ${f.fixAvailable} | ${f.dependencyType} | ${f.reachableInProd} | ${f.recommendation} |`,
+      );
+    }
+  }
+
+  lines.push(
     '',
     '## Known Limitations',
     '',
@@ -233,6 +238,7 @@ function main(): void {
     '- No HTTP rate limiting is configured on auth or booking endpoints.',
     '- Frontend stores JWTs in `localStorage` (trade-off for SPA simplicity; mitigate with strict CSP and short token TTL in production).',
     '- No refresh-token rotation endpoint; users re-authenticate after JWT expiry.',
+    '- Uploaded event images are stored on local disk (`backend/uploads/`) and served via Express static middleware; ephemeral container filesystems require object storage (S3/R2) in production.',
     '',
   );
 
