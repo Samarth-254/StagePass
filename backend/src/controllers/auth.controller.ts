@@ -16,4 +16,9 @@ export class AuthController {
     const result = await this.authService.login(req.body);
     res.status(200).json(result);
   }
+
+  async updateProfile(req: Request, res: Response): Promise<void> {
+    const user = await this.authService.updateProfile(req.user!.id, req.body.name);
+    res.status(200).json({ user });
+  }
 }

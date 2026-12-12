@@ -48,6 +48,12 @@ export class AdminService {
         ticketsSold: ev.ticketsSold,
         revenue: centsToNumber(ev.revenueCents),
       })),
+      dailyBookings: raw.dailyBookings.map((day) => ({
+        date: day.date,
+        bookingsCount: day.bookingsCount,
+        ticketsSold: day.ticketsSold,
+        revenue: centsToNumber(day.revenueCents),
+      })),
     };
   }
 

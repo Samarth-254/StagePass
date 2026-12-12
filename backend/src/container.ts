@@ -16,7 +16,9 @@ import { UserModel } from './models/user.model';
 import { AdminService } from './services/admin.service';
 import { AuthService } from './services/auth.service';
 import { BookingService } from './services/booking.service';
+import { BrevoEmailService, EmailService, NoopEmailService } from './services/email.service';
 import { EventService } from './services/event.service';
+import { OtpService } from './services/otp.service';
 import { Clock, SystemClock } from './utils/clock';
 import { KnexTransactionManager } from './utils/transaction';
 
@@ -46,6 +48,18 @@ export function createContainer(
   const bookingModel = new BookingModel(db);
   const adminModel = new AdminModel(db);
 
+  const emailService: EmailService =
+    env.NODE_ENV !== 'test' && env.BREVO_API_KEY && env.BREVO_SENDER_EMAIL
+      ? new BrevoEmailService({
+          apiKey: env.BREVO_API_KEY,
+          senderEmail: env.BREVO_SENDER_EMAIL,
+          senderName: env.BREVO_SENDER_NAME ?? 'StagePass',
+          replyTo: env.BREVO_REPLY_TO,
+        })
+      : new NoopEmailService();
+
+  const otpService = new OtpService(emailService, clock, env.JWT_SECRET);
+
   const authService = new AuthService(userModel, {
     bcryptSaltRounds: env.BCRYPT_SALT_ROUNDS,
     jwtSecret: env.JWT_SECRET,
@@ -53,7 +67,15 @@ export function createContainer(
   });
 
   const eventService = new EventService(eventModel, bookingModel, txManager, clock);
-  const bookingService = new BookingService(bookingModel, eventModel, txManager, clock);
+  const bookingService = new BookingService(
+    bookingModel,
+    eventModel,
+    txManager,
+    clock,
+    emailService,
+    otpService,
+    env.ADMIN_EMAIL,
+  );
   const adminService = new AdminService(adminModel, clock);
 
   const authenticate = createAuthenticate(userModel, env.JWT_SECRET);
@@ -61,7 +83,7 @@ export function createContainer(
   const healthController = new HealthController(clock);
   const authController = new AuthController(authService);
   const eventController = new EventController(eventService);
-  const bookingController = new BookingController(bookingService);
+  const bookingController = new BookingController(bookingService, otpService);
   const uploadController = new UploadController();
   const adminController = new AdminController(adminService);
 

@@ -4,6 +4,8 @@ import { EventRepository, PaginatedResult } from '../models/event.model';
 import { Clock } from '../utils/clock';
 import { centsToNumber, multiplyCents } from '../utils/money';
 import { TransactionManager } from '../utils/transaction';
+import { EmailService } from './email.service';
+import { OtpService } from './otp.service';
 
 export interface PublicBookingEventSummary {
   id: string;
@@ -37,17 +39,29 @@ export class BookingService {
     private readonly eventModel: EventRepository,
     private readonly txManager: TransactionManager,
     private readonly clock: Clock,
+    private readonly emailService?: EmailService,
+    private readonly otpService?: OtpService,
+    private readonly adminNotificationEmail?: string,
   ) {}
 
   async bookTickets(
     userId: string,
     eventId: string,
     tickets: number,
-    attendee?: { name?: string; email?: string; phone?: string },
+    attendee?: { name?: string; email?: string; phone?: string; verificationToken?: string },
   ): Promise<PublicBooking> {
+    if (attendee?.verificationToken && attendee.email && this.otpService) {
+      this.otpService.assertValidVerificationToken(
+        attendee.verificationToken,
+        userId,
+        eventId,
+        attendee.email,
+      );
+    }
+
     const now = this.clock.now();
 
-    return this.txManager.run(async (trx) => {
+    const createdBooking = await this.txManager.run(async (trx) => {
       const updatedEvent = await this.eventModel.decrementSeatsIfAvailable(
         eventId,
         tickets,
@@ -108,6 +122,76 @@ export class BookingService {
         },
       };
     });
+
+    if (this.emailService) {
+      this.dispatchBookingEmails(createdBooking, attendee);
+    }
+
+    return createdBooking;
+  }
+
+  private dispatchBookingEmails(
+    booking: PublicBooking,
+    attendee?: { name?: string; email?: string; phone?: string },
+  ): void {
+    const passCode = booking.id.slice(0, 8).toUpperCase();
+    const eventName = booking.event?.name ?? 'Event';
+    const eventVenue = booking.event?.venue ?? '';
+    const eventDate = booking.event?.dateTime
+      ? new Date(booking.event.dateTime).toUTCString()
+      : '';
+    const totalFormatted = `INR ${booking.totalPrice.toFixed(2)}`;
+
+    if (attendee?.email) {
+      this.emailService
+        ?.sendEmail({
+          to: attendee.email,
+          toName: attendee.name,
+          subject: `Booking Confirmed: ${eventName} (#${passCode})`,
+          htmlContent: `
+            <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px;">
+              <h2 style="margin: 0 0 8px; color: #0f172a;">Thank you for your booking!</h2>
+              <p style="margin: 0 0 16px; color: #475569; font-size: 14px;">
+                Your tickets for <strong>${eventName}</strong> are confirmed.
+              </p>
+              <div style="background: #f8fafc; border-radius: 10px; padding: 16px; font-size: 14px; color: #1e293b;">
+                <p style="margin: 4px 0;"><strong>Pass Reference:</strong> #${passCode}</p>
+                <p style="margin: 4px 0;"><strong>Venue:</strong> ${eventVenue}</p>
+                <p style="margin: 4px 0;"><strong>Date (UTC):</strong> ${eventDate}</p>
+                <p style="margin: 4px 0;"><strong>Tickets:</strong> ${booking.tickets}</p>
+                <p style="margin: 4px 0;"><strong>Total Paid:</strong> ${totalFormatted}</p>
+              </div>
+            </div>
+          `,
+          textContent: `Booking Confirmed (#${passCode}) for ${eventName} at ${eventVenue}. Tickets: ${booking.tickets}, Total: ${totalFormatted}.`,
+        })
+        .catch((err) => console.error('Failed to send user booking confirmation email:', err));
+    }
+
+    if (this.adminNotificationEmail) {
+      this.emailService
+        ?.sendEmail({
+          to: this.adminNotificationEmail,
+          subject: `New Booking: ${eventName} (${booking.tickets} tickets) - #${passCode}`,
+          htmlContent: `
+            <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px;">
+              <h2 style="margin: 0 0 8px; color: #0f172a;">New Ticket Booking Alert</h2>
+              <p style="margin: 0 0 16px; color: #475569; font-size: 14px;">
+                A new booking was just confirmed for <strong>${eventName}</strong>.
+              </p>
+              <div style="background: #f8fafc; border-radius: 10px; padding: 16px; font-size: 14px; color: #1e293b;">
+                <p style="margin: 4px 0;"><strong>Pass Reference:</strong> #${passCode}</p>
+                <p style="margin: 4px 0;"><strong>Attendee:</strong> ${attendee?.name ?? 'N/A'} (${attendee?.email ?? 'N/A'})</p>
+                <p style="margin: 4px 0;"><strong>Phone:</strong> ${attendee?.phone ?? 'N/A'}</p>
+                <p style="margin: 4px 0;"><strong>Tickets:</strong> ${booking.tickets}</p>
+                <p style="margin: 4px 0;"><strong>Total Paid:</strong> ${totalFormatted}</p>
+              </div>
+            </div>
+          `,
+          textContent: `New Booking #${passCode} for ${eventName}: ${booking.tickets} tickets (${totalFormatted}) by ${attendee?.name ?? 'User'} (${attendee?.email ?? ''}).`,
+        })
+        .catch((err) => console.error('Failed to send admin booking notification email:', err));
+    }
   }
 
   async getMyBookings(

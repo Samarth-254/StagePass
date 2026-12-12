@@ -2,7 +2,12 @@ import { RequestHandler, Router } from 'express';
 import { BookingController } from '../controllers/booking.controller';
 import { validate } from '../middlewares/validate';
 import { asyncHandler } from '../utils/asyncHandler';
-import { bookingIdParamSchema, myBookingsQuerySchema } from '../validators/booking.validator';
+import {
+  bookingIdParamSchema,
+  myBookingsQuerySchema,
+  sendOtpSchema,
+  verifyOtpSchema,
+} from '../validators/booking.validator';
 
 /**
  * Creates the `/api/bookings` router with authentication required on all routes.
@@ -14,6 +19,18 @@ export function createBookingRouter(
   const router = Router();
 
   router.use(authenticate);
+
+  router.post(
+    '/send-otp',
+    validate(sendOtpSchema, 'body'),
+    asyncHandler((req, res) => bookingController.sendOtp(req, res)),
+  );
+
+  router.post(
+    '/verify-otp',
+    validate(verifyOtpSchema, 'body'),
+    asyncHandler((req, res) => bookingController.verifyOtp(req, res)),
+  );
 
   router.get(
     '/me',

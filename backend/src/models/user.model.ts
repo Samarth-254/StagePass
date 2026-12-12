@@ -29,6 +29,7 @@ export interface UserRepository {
   findByEmail(email: string): Promise<UserRecord | null>;
   findById(id: string): Promise<UserRecord | null>;
   create(data: CreateUserInput): Promise<UserRecord>;
+  updateName(id: string, name: string): Promise<UserRecord | null>;
 }
 
 interface UserRow {
@@ -80,5 +81,13 @@ export class UserModel implements UserRepository {
       .returning('*');
 
     return mapRow(row);
+  }
+
+  async updateName(id: string, name: string): Promise<UserRecord | null> {
+    const [row] = await this.db<UserRow>('users')
+      .where({ id })
+      .update({ name: name.trim() })
+      .returning('*');
+    return row ? mapRow(row) : null;
   }
 }

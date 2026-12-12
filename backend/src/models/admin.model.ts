@@ -24,6 +24,13 @@ export interface TopEventAnalyticsRow {
   revenueCents: number;
 }
 
+export interface DailyBookingAnalyticsRow {
+  date: string;
+  bookingsCount: number;
+  ticketsSold: number;
+  revenueCents: number;
+}
+
 export interface AdminAnalyticsRecord {
   totalEvents: number;
   upcomingEvents: number;
@@ -35,6 +42,7 @@ export interface AdminAnalyticsRecord {
   seatsAvailable: number;
   revenueByCategory: CategoryAnalyticsRow[];
   topEvents: TopEventAnalyticsRow[];
+  dailyBookings: DailyBookingAnalyticsRow[];
 }
 
 export interface AdminBookingItemRecord {
@@ -142,6 +150,40 @@ export class AdminModel {
       revenue: string;
     }>;
 
+    const sevenDaysAgo = new Date(now.getTime() - 6 * 24 * 60 * 60 * 1000);
+    sevenDaysAgo.setUTCHours(0, 0, 0, 0);
+
+    const dailyRows = (await this.db('bookings')
+      .where('status', 'confirmed')
+      .andWhere('booked_at', '>=', sevenDaysAgo)
+      .groupByRaw("TO_CHAR(booked_at AT TIME ZONE 'UTC', 'YYYY-MM-DD')")
+      .select(
+        this.db.raw("TO_CHAR(booked_at AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS day"),
+        this.db.raw('COUNT(*)::int AS bookings_count'),
+        this.db.raw('COALESCE(SUM(tickets), 0)::int AS tickets_sold'),
+        this.db.raw('COALESCE(SUM(total_price), 0)::text AS revenue'),
+      )
+      .orderBy('day', 'asc')) as Array<{
+      day: string;
+      bookings_count: number;
+      tickets_sold: number;
+      revenue: string;
+    }>;
+
+    const dailyMap = new Map(dailyRows.map((r) => [r.day, r]));
+    const dailyBookings: DailyBookingAnalyticsRow[] = [];
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(sevenDaysAgo.getTime() + i * 24 * 60 * 60 * 1000);
+      const key = d.toISOString().slice(0, 10);
+      const row = dailyMap.get(key);
+      dailyBookings.push({
+        date: key,
+        bookingsCount: Number(row?.bookings_count ?? 0),
+        ticketsSold: Number(row?.tickets_sold ?? 0),
+        revenueCents: toCents(row?.revenue ?? '0'),
+      });
+    }
+
     return {
       totalEvents: Number(eventStats?.total_events ?? 0),
       upcomingEvents: Number(eventStats?.upcoming_events ?? 0),
@@ -170,6 +212,7 @@ export class AdminModel {
         ticketsSold: Number(row.tickets_sold),
         revenueCents: toCents(row.revenue),
       })),
+      dailyBookings,
     };
   }
 

@@ -13,6 +13,22 @@ export const bookTicketsSchema = z
     attendeeName: z.string().trim().min(2).max(100).optional(),
     attendeeEmail: z.string().trim().email().optional(),
     attendeePhone: z.string().trim().min(7).max(20).optional(),
+    verificationToken: z.string().min(1).optional(),
+  })
+  .strict();
+
+export const sendOtpSchema = z
+  .object({
+    eventId: z.string().uuid('Invalid eventId'),
+    email: z.string().trim().email('Invalid email address').toLowerCase(),
+  })
+  .strict();
+
+export const verifyOtpSchema = z
+  .object({
+    eventId: z.string().uuid('Invalid eventId'),
+    email: z.string().trim().email('Invalid email address').toLowerCase(),
+    code: z.string().trim().regex(/^\d{6}$/, 'Verification code must be 6 digits'),
   })
   .strict();
 

@@ -31,7 +31,7 @@ export function createApiRouter(deps: ApiRouterDependencies): Router {
   router.use('/health', createHealthRouter(deps.healthController));
 
   if (deps.authController) {
-    router.use('/auth', createAuthRouter(deps.authController));
+    router.use('/auth', createAuthRouter(deps.authController, deps.authenticate));
   }
 
   if (deps.eventController && deps.authenticate) {

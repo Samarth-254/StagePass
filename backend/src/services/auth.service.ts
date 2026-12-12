@@ -1,6 +1,6 @@
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
-import { ConflictError, UnauthorizedError } from '../errors/AppError';
+import { ConflictError, NotFoundError, UnauthorizedError } from '../errors/AppError';
 import { PublicUser, UserRecord, UserRepository } from '../models/user.model';
 
 export interface AuthConfig {
@@ -99,5 +99,13 @@ export class AuthService {
       token,
       user: toPublicUser(user),
     };
+  }
+
+  async updateProfile(userId: string, name: string): Promise<PublicUser> {
+    const updated = await this.userModel.updateName(userId, name);
+    if (!updated) {
+      throw new NotFoundError('User not found');
+    }
+    return toPublicUser(updated);
   }
 }

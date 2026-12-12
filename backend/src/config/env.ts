@@ -16,6 +16,10 @@ const envSchema = z.object({
   ADMIN_PASSWORD: z.string().min(1).optional(),
   DEMO_USER_EMAIL: z.string().email().optional(),
   DEMO_USER_PASSWORD: z.string().min(8).optional(),
+  BREVO_API_KEY: z.string().min(1).optional(),
+  BREVO_SENDER_EMAIL: z.string().email().optional(),
+  BREVO_SENDER_NAME: z.string().min(1).optional(),
+  BREVO_REPLY_TO: z.string().email().optional(),
 });
 
 export type EnvConfig = Readonly<z.infer<typeof envSchema>>;

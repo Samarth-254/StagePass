@@ -42,4 +42,11 @@ export class FakeUserModel implements UserRepository {
     this.users.push(user);
     return user;
   }
+
+  async updateName(id: string, name: string): Promise<UserRecord | null> {
+    const user = this.users.find((u) => u.id === id);
+    if (!user) return null;
+    user.name = name.trim();
+    return user;
+  }
 }
