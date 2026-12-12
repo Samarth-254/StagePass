@@ -162,6 +162,7 @@ export function EventsPage() {
         attendeeName: attendee.name,
         attendeeEmail: attendee.email,
         attendeePhone: attendee.phone,
+        verificationToken: attendee.verificationToken,
       });
       setSelectedEvent(null);
       setConfirmedBooking({ booking: res.booking, attendee });

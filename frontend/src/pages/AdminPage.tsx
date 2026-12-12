@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { ApiClientError } from '../api/httpClient';
 import { AddSeatsModal } from '../components/admin/AddSeatsModal';
 import { AdminAnalyticsSection } from '../components/admin/AdminAnalyticsSection';
@@ -20,8 +21,27 @@ import { CreateEventPayload, EventItem, UpdateEventPayload } from '../types/even
 
 type AdminTab = 'analytics' | 'events' | 'bookings';
 
+const SECTION_META: Record<AdminTab, { title: string; subtitle: string }> = {
+  analytics: {
+    title: 'Analytics & Overview',
+    subtitle: 'Track ticket revenue, 7-day sales trends, occupancy, and top-performing events.',
+  },
+  events: {
+    title: 'Manage Events',
+    subtitle: 'Create upcoming shows, update event details, expand capacity, or delete events.',
+  },
+  bookings: {
+    title: 'Bookings & Attendees',
+    subtitle: 'Inspect every booking with attendee contact details, pass IDs, and status.',
+  },
+};
+
 export function AdminPage() {
-  const [activeTab, setActiveTab] = useState<AdminTab>('analytics');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const rawTab = searchParams.get('tab');
+  const activeTab: AdminTab =
+    rawTab === 'events' || rawTab === 'bookings' ? rawTab : 'analytics';
+
   const [eventsPage, setEventsPage] = useState(1);
   const [bookingsPage, setBookingsPage] = useState(1);
   const [bookingEventId, setBookingEventId] = useState('');
@@ -58,7 +78,7 @@ export function AdminPage() {
   const handleViewEventAttendees = (eventId: string) => {
     setBookingEventId(eventId);
     setBookingsPage(1);
-    setActiveTab('bookings');
+    setSearchParams({ tab: 'bookings' });
   };
 
   const handleCreate = async (payload: CreateEventPayload) => {
@@ -96,47 +116,21 @@ export function AdminPage() {
 
   const events = eventsQuery.data?.data ?? [];
   const eventsPagination = eventsQuery.data?.pagination;
+  const meta = SECTION_META[activeTab];
 
   return (
     <PageContainer>
-      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="text-xs font-bold uppercase tracking-widest text-rose-600">
             Organizer Console
           </p>
           <h1 className="mt-1 font-display text-3xl font-extrabold tracking-tight text-slate-900">
-            Admin Dashboard
+            {meta.title}
           </h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Track revenue and occupancy, manage events, and inspect attendee bookings.
-          </p>
+          <p className="mt-1 text-sm text-slate-500">{meta.subtitle}</p>
         </div>
         <Button onClick={handleOpenCreate}>+ New event</Button>
-      </div>
-
-      <div className="mb-8 border-b border-slate-200">
-        <nav aria-label="Admin sections" className="flex gap-6 overflow-x-auto">
-          {(
-            [
-              { id: 'analytics', label: 'Analytics & Overview' },
-              { id: 'events', label: 'Manage Events' },
-              { id: 'bookings', label: 'Bookings & Attendees' },
-            ] as const
-          ).map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id)}
-              className={`shrink-0 border-b-2 pb-3 text-sm font-semibold transition-colors ${
-                activeTab === tab.id
-                  ? 'border-rose-600 text-rose-600'
-                  : 'border-transparent text-slate-500 hover:text-slate-900'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </nav>
       </div>
 
       {activeTab === 'analytics' && (

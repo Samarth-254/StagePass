@@ -7,9 +7,30 @@ export interface BookEventPayload {
   attendeeName?: string;
   attendeeEmail?: string;
   attendeePhone?: string;
+  verificationToken?: string;
 }
 
 export const bookingsApi = {
+  async sendOtp(eventId: string, email: string): Promise<{ sent: boolean }> {
+    const { data } = await httpClient.post<{ sent: boolean }>('/bookings/send-otp', {
+      eventId,
+      email,
+    });
+    return data;
+  },
+
+  async verifyOtp(
+    eventId: string,
+    email: string,
+    code: string,
+  ): Promise<{ verified: boolean; verificationToken: string }> {
+    const { data } = await httpClient.post<{ verified: boolean; verificationToken: string }>(
+      '/bookings/verify-otp',
+      { eventId, email, code },
+    );
+    return data;
+  },
+
   async book(eventId: string, payload: BookEventPayload): Promise<BookingResponse> {
     const { data } = await httpClient.post<BookingResponse>(`/events/${eventId}/book`, payload);
     return data;

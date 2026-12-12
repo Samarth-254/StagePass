@@ -28,6 +28,7 @@ const unauthenticated: AuthContextValue = {
   token: null,
   isAuthenticated: false,
   login: () => {},
+  updateUser: () => {},
   logout: () => {},
 };
 
@@ -36,6 +37,7 @@ const regularUser: AuthContextValue = {
   token: 'tok',
   isAuthenticated: true,
   login: () => {},
+  updateUser: () => {},
   logout: () => {},
 };
 
@@ -44,6 +46,7 @@ const adminUser: AuthContextValue = {
   token: 'tok',
   isAuthenticated: true,
   login: () => {},
+  updateUser: () => {},
   logout: () => {},
 };
 

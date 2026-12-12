@@ -15,6 +15,7 @@ export interface AuthContextValue {
   token: string | null;
   isAuthenticated: boolean;
   login: (token: string, user: User) => void;
+  updateUser: (user: User) => void;
   logout: () => void;
 }
 
@@ -63,6 +64,15 @@ export function AuthProvider({ children, onSessionExpired }: AuthProviderProps) 
     saveStoredAuth(next);
   }, []);
 
+  const updateUser = useCallback((user: User) => {
+    setAuth((prev) => {
+      if (!prev) return prev;
+      const next: StoredAuth = { token: prev.token, user };
+      saveStoredAuth(next);
+      return next;
+    });
+  }, []);
+
   const logout = useCallback(() => {
     tokenRef.current = null;
     setAuth(null);
@@ -93,6 +103,7 @@ export function AuthProvider({ children, onSessionExpired }: AuthProviderProps) 
         token: auth?.token ?? null,
         isAuthenticated: Boolean(auth?.token && auth?.user),
         login,
+        updateUser,
         logout,
       }}
     >

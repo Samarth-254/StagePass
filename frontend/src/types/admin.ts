@@ -22,6 +22,13 @@ export interface TopEventAnalyticsItem {
   revenue: number;
 }
 
+export interface DailyBookingAnalyticsItem {
+  date: string;
+  bookingsCount: number;
+  ticketsSold: number;
+  revenue: number;
+}
+
 export interface AdminAnalytics {
   totalEvents: number;
   upcomingEvents: number;
@@ -34,6 +41,7 @@ export interface AdminAnalytics {
   occupancyRate: number;
   revenueByCategory: CategoryAnalyticsItem[];
   topEvents: TopEventAnalyticsItem[];
+  dailyBookings: DailyBookingAnalyticsItem[];
 }
 
 export interface AdminBookingItem {
