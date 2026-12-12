@@ -3,6 +3,7 @@ import { AdminController } from '../controllers/admin.controller';
 import { AuthController } from '../controllers/auth.controller';
 import { BookingController } from '../controllers/booking.controller';
 import { EventController } from '../controllers/event.controller';
+import { EventImportController } from '../controllers/eventImport.controller';
 import { HealthController } from '../controllers/health.controller';
 import { UploadController } from '../controllers/upload.controller';
 import { createAdminRouter } from './admin.routes';
@@ -16,6 +17,7 @@ export interface ApiRouterDependencies {
   healthController: HealthController;
   authController?: AuthController;
   eventController?: EventController;
+  eventImportController?: EventImportController;
   bookingController?: BookingController;
   uploadController?: UploadController;
   adminController?: AdminController;
@@ -37,7 +39,12 @@ export function createApiRouter(deps: ApiRouterDependencies): Router {
   if (deps.eventController && deps.authenticate) {
     router.use(
       '/events',
-      createEventRouter(deps.eventController, deps.authenticate, deps.bookingController),
+      createEventRouter(
+        deps.eventController,
+        deps.authenticate,
+        deps.bookingController,
+        deps.eventImportController,
+      ),
     );
   }
 

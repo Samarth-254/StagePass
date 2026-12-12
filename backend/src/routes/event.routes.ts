@@ -1,10 +1,13 @@
 import { RequestHandler, Router } from 'express';
 import { BookingController } from '../controllers/booking.controller';
 import { EventController } from '../controllers/event.controller';
+import { EventImportController } from '../controllers/eventImport.controller';
 import { authorize } from '../middlewares/auth';
+import { importFileUpload } from '../middlewares/importUpload';
 import { validate } from '../middlewares/validate';
 import { asyncHandler } from '../utils/asyncHandler';
 import { bookTicketsSchema } from '../validators/booking.validator';
+import { confirmImportSchema } from '../validators/eventImport.validator';
 import {
   addSeatsSchema,
   createEventSchema,
@@ -21,6 +24,7 @@ export function createEventRouter(
   eventController: EventController,
   authenticate: RequestHandler,
   bookingController?: BookingController,
+  eventImportController?: EventImportController,
 ): Router {
   const router = Router();
 
@@ -32,12 +36,28 @@ export function createEventRouter(
     asyncHandler((req, res) => eventController.list(req, res)),
   );
 
-  // Registered before /:id so "search" is never parsed as an event UUID.
+  // Registered before /:id so "search" and "import" are never parsed as an event UUID.
   router.get(
     '/search',
     validate(searchEventsQuerySchema, 'query'),
     asyncHandler((req, res) => eventController.search(req, res)),
   );
+
+  if (eventImportController) {
+    router.post(
+      '/import/preview',
+      authorize('admin'),
+      importFileUpload,
+      asyncHandler((req, res) => eventImportController.preview(req, res)),
+    );
+
+    router.post(
+      '/import/confirm',
+      authorize('admin'),
+      validate(confirmImportSchema, 'body'),
+      asyncHandler((req, res) => eventImportController.confirm(req, res)),
+    );
+  }
 
   router.get(
     '/:id',

@@ -6,6 +6,7 @@ import { AdminController } from './controllers/admin.controller';
 import { AuthController } from './controllers/auth.controller';
 import { BookingController } from './controllers/booking.controller';
 import { EventController } from './controllers/event.controller';
+import { EventImportController } from './controllers/eventImport.controller';
 import { HealthController } from './controllers/health.controller';
 import { UploadController } from './controllers/upload.controller';
 import { errorHandler } from './middlewares/errorHandler';
@@ -17,6 +18,7 @@ export interface AppDependencies {
   healthController: HealthController;
   authController?: AuthController;
   eventController?: EventController;
+  eventImportController?: EventImportController;
   bookingController?: BookingController;
   uploadController?: UploadController;
   adminController?: AdminController;
@@ -31,7 +33,15 @@ export function createApp(deps: AppDependencies): Express {
 
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
   app.use(cors({ origin: deps.corsOrigin }));
-  app.use(express.json({ limit: '10kb' }));
+  const defaultJsonParser = express.json({ limit: '10kb' });
+  const importConfirmJsonParser = express.json({ limit: '256kb' });
+  app.use((req, res, next) => {
+    if (req.path === '/api/events/import/confirm') {
+      importConfirmJsonParser(req, res, next);
+      return;
+    }
+    defaultJsonParser(req, res, next);
+  });
   app.use('/uploads', express.static(path.resolve(process.cwd(), 'uploads')));
 
   app.use(
@@ -40,6 +50,7 @@ export function createApp(deps: AppDependencies): Express {
       healthController: deps.healthController,
       authController: deps.authController,
       eventController: deps.eventController,
+      eventImportController: deps.eventImportController,
       bookingController: deps.bookingController,
       uploadController: deps.uploadController,
       adminController: deps.adminController,
