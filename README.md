@@ -26,6 +26,22 @@ A full-stack Event Ticket Booking System built with strict Test-Driven Developme
 
 StagePass lets attendees discover upcoming events across concerts, conferences, sports, and theatre, search with multi-criteria filters, book seats atomically without overselling, download branded QR e-ticket PDFs, and cancel eligible bookings with automatic seat restoration. Administrators manage the event catalog, expand seat capacity, inspect analytics/attendees, check in QR passes, export CSV reports, and import event schedules from PDFs or images.
 
+### Quick Start (5 Commands)
+
+```bash
+cd backend && npm install && cp .env.example .env && npm run migrate:latest && npm run seed:admin && npm run seed:demo
+npm run dev
+# In a second terminal:
+cd frontend && npm install && npm run dev
+```
+
+### Demo Credentials (Local Use Only — from `backend/.env.example`)
+
+| Role | Email | Password |
+|---|---|---|
+| Admin | `admin@example.com` | `change-me-admin-password` |
+| Demo User | `demo@example.com` | `demo-password-123` |
+
 ### Core Specification Features
 - **Authentication & RBAC:** JWT-based registration/login (`bcryptjs`), role enforcement (`user` / `admin`), profile management (`name` and `phone`, email locked).
 - **Event Catalog & Search:** Upcoming event listing, multi-filter search (`name`, `venue`, `category`, `dateFrom`, `dateTo`, `minPrice`, `maxPrice`) with literal `ILIKE` wildcard escaping, and deterministic sorting.
@@ -33,9 +49,10 @@ StagePass lets attendees discover upcoming events across concerts, conferences, 
 - **Admin Event Management:** Create, partial update, soft delete (cascading cancellation of confirmed bookings), and atomic seat additions.
 
 ### Beyond the Spec
-- **Admin Analytics, Attendee Console & CSV Export:** Revenue KPIs, 7-day trends, category breakdown, organizer payout summary (5% platform fee), attendee inspection modal with QR pass, and formula-safe CSV export.
+- **Admin Analytics, Attendee Console & CSV Export:** Revenue KPIs, 7-day trends, category breakdown, organizer payout summary (illustrative demo calculation assuming a 5% platform fee), attendee inspection modal with QR pass, and formula-safe CSV export.
 - **QR Code E-Tickets & Venue Check-in Scanner:** Branded PDF 1.4 e-ticket generation with embedded vector QR code (`STAGEPASS:<bookingId>`), hover/click QR zoom, and admin check-in endpoint + browser camera/manual Pass ID scanner.
-- **Optional Email OTP & Notifications (Brevo):** Optional 2-step email verification for bookings and IST-formatted confirmation emails via Brevo (automatically bypassed with `NoopEmailService` when unconfigured or in tests; `POST /api/events/:id/book` works directly without OTP).
+- **Optional Email OTP & Notifications (Brevo):** Optional 2-step email verification for bookings and IST-formatted confirmation emails via Brevo (`NoopEmailService` is wired when unconfigured or in tests). **OTP is never required by the API:** `POST /api/events/:id/book { tickets }` works directly without any `verificationToken`.
+- **Admin Image Uploads:** Binary JPEG/PNG/WebP/GIF uploads validated by magic bytes, stored under `backend/uploads/` with random UUID filenames, and served at `/uploads/<filename>` with `X-Content-Type-Options: nosniff` (note: local disk storage is ephemeral in containerized deployments; use S3/R2 in production).
 - **Gemini Vision Document Import:** Admin PDF/PNG/JPEG schedule extraction via `@google/genai` (`gemini-3.5-flash-lite`) structured JSON output, dry-run validation preview, inline editing, and per-row import confirmation.
 - **Keyset Cursor Pagination & Window-Virtualized Infinite Scroll:** Microsecond-precision Postgres keyset cursors (`nextCursor`, `hasMore`) paired with `@tanstack/react-virtual` `useWindowVirtualizer` on `EventsPage` and `MyBookingsPage`.
 - **Booking `Idempotency-Key` Support:** Optional `Idempotency-Key` header with SHA-256 payload verification and atomic `ON CONFLICT` replay (`Idempotent-Replay: true`).
@@ -105,7 +122,7 @@ erDiagram
   users ||--o{ bookings : "places"
   events ||--o{ bookings : "has"
   users ||--o{ idempotency_keys : "owns"
-  bookings ||--o{ idempotency_keys : "links"
+  bookings |o--o{ idempotency_keys : "links"
 
   users {
     uuid id PK
@@ -204,7 +221,11 @@ sequenceDiagram
   C->>Svc: POST /book (Idempotency-Key: K)
   Svc->>DB: BEGIN
   Svc->>DB: INSERT INTO idempotency_keys ... ON CONFLICT (user_id, key) DO NOTHING
-  alt Conflict (key exists)
+  alt First request (no conflict)
+    Svc->>DB: Decrement seats + INSERT booking + attach booking_id
+    Svc->>DB: COMMIT
+    Svc-->>C: 201 { booking }
+  else Conflict (key exists)
     Svc->>DB: SELECT * FROM idempotency_keys WHERE user_id=? AND key=?
     alt request_hash != sha256(eventId:tickets)
       Svc->>DB: ROLLBACK
@@ -287,9 +308,12 @@ sequenceDiagram
 
 ```mermaid
 stateDiagram-v2
-  [*] --> confirmed : "Atomic seat decrement succeeds"
-  confirmed --> cancelled : "Owner cancels before event start"
-  confirmed --> cancelled : "Admin soft-deletes event"
+  [*] --> confirmed : Atomic seat decrement succeeds
+  confirmed --> checked_in : Admin checks in pass at gate
+  confirmed --> cancelled : Owner cancels before event start
+  confirmed --> cancelled : Admin soft-deletes event
+  checked_in --> [*]
+  cancelled --> [*]
 ```
 
 ---
@@ -298,14 +322,19 @@ stateDiagram-v2
 
 | Rule | Enforced Where (Service + DB) | Proven By Test |
 |---|---|---|
-| Unique `event_code` (uppercase trimmed) | `EventService.createEvent` / `updateEvent` + `events.event_code` UNIQUE | `events.test.ts`, `concurrency.stress.test.ts` |
-| Unique user email (lowercased) & forced `user` role | `AuthService.register` + `registerSchema.strict()` + `users.email` UNIQUE | `auth.service.test.ts`, `auth.test.ts`, `security.test.ts` |
-| Ticket count integer `1..100000` | `bookTicketsSchema` | `bookings.test.ts`, `security.test.ts` |
-| No booking/editing past events | `EventService` / `BookingService` via injected `Clock` | `event.service.test.ts`, `bookings.test.ts`, `concurrency.stress.test.ts` |
-| Atomic seat decrement & no oversell | `EventModel.decrementSeatsIfAvailable` + `CHECK (seats_available >= 0 AND seats_available <= total_seats)` | `bookings.test.ts`, `concurrency.stress.test.ts` |
-| Price snapshot on booking | `BookingService.executeBookingTx` stores `total_price` | `bookings.test.ts`, `concurrency.stress.test.ts` |
-| Owner-only cancellation before start | `BookingService.cancelBooking` (`FOR UPDATE` scoped to `user_id`) | `bookings.test.ts`, `security.test.ts` |
-| Admin-only catalog & import routes | `authorize('admin')` middleware | `events.test.ts`, `eventImport.test.ts`, `security.test.ts` |
+| Unique `event_code` (uppercase trimmed) | `EventService.createEvent` / `updateEvent` + `events.event_code` UNIQUE | `backend/tests/integration/events.test.ts`, `backend/tests/stress/concurrency.stress.test.ts` |
+| Unique user email (lowercased) & forced `user` role | `AuthService.register` + `registerSchema.strict()` + `users.email` UNIQUE | `backend/tests/unit/auth.service.test.ts`, `backend/tests/integration/auth.test.ts`, `backend/tests/security/security.test.ts` |
+| Ticket count integer `1..100000` | `bookTicketsSchema` | `backend/tests/integration/bookings.test.ts`, `backend/tests/security/security.test.ts` |
+| Invalid requests leave `seats_available` unchanged | `bookTicketsSchema` + transactional rollback | `backend/tests/integration/bookings.test.ts`, `backend/tests/security/security.test.ts` |
+| No booking/editing past events | `EventService` / `BookingService` via injected `Clock` | `backend/tests/unit/event.service.test.ts`, `backend/tests/integration/bookings.test.ts`, `backend/tests/stress/concurrency.stress.test.ts` |
+| Atomic seat decrement & no oversell | `EventModel.decrementSeatsIfAvailable` + `CHECK (seats_available >= 0 AND seats_available <= total_seats)` | `backend/tests/integration/bookings.test.ts`, `backend/tests/stress/concurrency.stress.test.ts` |
+| Booking record fields & price snapshot | `BookingService.executeBookingTx` stores `total_price` snapshot | `backend/tests/integration/bookings.test.ts`, `backend/tests/stress/concurrency.stress.test.ts` |
+| Owner-only cancellation before start, returns seats, no double cancel | `BookingService.cancelBooking` (`FOR UPDATE` scoped to `user_id`, conditional `status='confirmed'`) | `backend/tests/integration/bookings.test.ts`, `backend/tests/stress/concurrency.stress.test.ts`, `backend/tests/security/security.test.ts` |
+| `add-seats` admin only (`1..10000`) | `authorize('admin')` + `addSeatsSchema` + `EventModel.addSeats` | `backend/tests/integration/events.test.ts`, `backend/tests/stress/concurrency.stress.test.ts` |
+| Multi-filter search (`ILIKE` escaped, AND filters, deterministic sort) | `EventService.searchEvents` + `EventModel.searchUpcoming` | `backend/tests/integration/events.test.ts`, `backend/tests/integration/cursorPagination.test.ts` |
+| Admin-only catalog, upload, import, check-in & CSV routes | `authorize('admin')` middleware | `backend/tests/integration/events.test.ts`, `backend/tests/integration/eventImport.test.ts`, `backend/tests/integration/hardeningVerify.test.ts` |
+| Frontend: Book disabled when `SOLD_OUT` / `STARTED` | `getEventStatus` + `EventCard` + `BookModal` | `frontend/src/utils/eventStatus.test.ts`, `frontend/src/components/events/BookModal.test.tsx` |
+| Frontend: Cancel shown only when `canCancel === true` | `BookingCard` | `frontend/src/components/bookings/BookingCard.test.tsx` |
 
 ---
 
@@ -334,7 +363,7 @@ stateDiagram-v2
 
 ## 7. API Reference
 
-All errors follow `{ "error": { "code": "...", "message": "...", "details"?: [...] } }`.
+All errors follow `{ "error": { "code": "...", "message": "...", "details"?: [...] } }`. Any route can also return `400 INVALID_JSON` (malformed JSON body), `413 PAYLOAD_TOO_LARGE` (body exceeds size limit), or `500 INTERNAL_SERVER_ERROR` (unexpected server error, never leaking stack traces).
 
 | Method | Path | Auth | Request | Success | Error Codes |
 |---|---|---|---|---|---|
@@ -392,7 +421,7 @@ curl -X POST http://localhost:3000/api/events/<EVENT_ID>/book \
 ## 8. Getting Started
 
 ### Prerequisites
-- Node.js `v22+` (verified on `v24.12.0`)
+- Node.js (tested on `v24.12.0`)
 - PostgreSQL 15+ (local Postgres or a free Neon database)
 
 ### Environment Variables (`backend/.env` & `frontend/.env`)
@@ -409,14 +438,25 @@ curl -X POST http://localhost:3000/api/events/<EVENT_ID>/book \
 | `BCRYPT_SALT_ROUNDS` | No | `10` | Bcrypt cost factor (`4..31`) |
 | `ADMIN_NAME` / `ADMIN_EMAIL` / `ADMIN_PASSWORD` | For `seed:admin` | `Admin User` / `admin@example.com` / `change-me-admin-password` | Admin seed credentials |
 | `DEMO_USER_EMAIL` / `DEMO_USER_PASSWORD` | For `seed:demo` | `demo@example.com` / `demo-password-123` | Demo user credentials |
-| `BREVO_API_KEY` / `BREVO_SENDER_EMAIL` / `BREVO_SENDER_NAME` / `BREVO_REPLY_TO` | No | `StagePass` | Optional Brevo email config; without it `NoopEmailService` is used |
+| `BREVO_API_KEY` | No | - | Optional Brevo API key; without it `NoopEmailService` is wired |
+| `BREVO_SENDER_EMAIL` | No | - | Optional Brevo verified sender email |
+| `BREVO_SENDER_NAME` | No | `StagePass` | Optional Brevo sender display name |
+| `BREVO_REPLY_TO` | No | - | Optional Brevo reply-to email address |
 | `GEMINI_API_KEY` | No | - | Optional Gemini key; without it `/import/preview` returns `503 EXTRACTION_NOT_CONFIGURED` |
 | `GEMINI_MODEL` | No | `gemini-3.5-flash-lite` | Gemini model ID |
 | `GEMINI_TIMEOUT_MS` | No | `60000` | Gemini request timeout (ms) |
 | `IMPORT_DEFAULT_TIMEZONE` | No | `Asia/Kolkata` | IANA timezone for imported dates |
 | `VITE_API_BASE_URL` | No | `http://localhost:3000/api` | Frontend API base URL |
 
-> **WARNING — Separate Test Database Required:** Integration, stress, and security suites **TRUNCATE** all tables between tests. Always configure `backend/.env.test.local` with a dedicated test database. `tests/globalSetup.ts` runs `assertSafeTestDatabase(devUrl, testUrl)` and aborts immediately if `testUrl` is missing or shares the same host + database name as `backend/.env`.
+> **WARNING — Separate Test Database Required:** Integration, stress, and security suites **TRUNCATE** all tables between tests. Before running tests:
+> 1. Create a separate PostgreSQL database or Neon branch (e.g. `neondb_test`).
+> 2. Create `backend/.env.test.local` (gitignored) with `DATABASE_URL=<separate test database>`.
+> 3. `backend/tests/globalSetup.ts` runs `assertSafeTestDatabase(devUrl, testUrl)` and aborts immediately if `testUrl` is missing or shares the same host + database name as `backend/.env`.
+
+### Try the Document Import
+1. Set `GEMINI_API_KEY=<your-key>` in `backend/.env` and start both servers.
+2. Sign in as admin (`admin@example.com`), open the **Admin** console, and click **Import from document**.
+3. Upload [docs/samples/sample-events.pdf](docs/samples/sample-events.pdf) and click **Analyze document** to inspect, edit, and confirm imported rows.
 
 ### Run Locally
 
@@ -460,15 +500,15 @@ npm test                   # Vitest + React Testing Library
 
 ## 10. Test Report
 
-Full generated metrics, 3 consecutive stress stability runs, security checklist, and `npm audit` findings are in [docs/TEST_REPORT.md](docs/TEST_REPORT.md).
+Full generated metrics, combined unit+integration coverage (`84.01%` statements, `64.89%` branches, `84.43%` functions, `85.5%` lines), 3 consecutive stress stability runs, security checklist, and `npm audit` findings are in [docs/TEST_REPORT.md](docs/TEST_REPORT.md).
 
-| Suite | Suites | Tests | Passed | Failed |
+| Suite | Suites / Files | Tests | Passed | Failed |
 |---|---:|---:|---:|---:|
-| Backend Unit | 22 | 106 | 106 | 0 |
-| Backend Integration | 8 | 39 | 39 | 0 |
+| Backend Unit | 23 | 109 | 109 | 0 |
+| Backend Integration | 9 | 45 | 45 | 0 |
 | Backend Security & Fuzz | 2 | 8 | 8 | 0 |
 | Backend Stress (Run 3) | 2 | 16 | 16 | 0 |
-| Frontend (Vitest) | 30 | 38 | 38 | 0 |
+| Frontend (Vitest) | 15 | 38 | 38 | 0 |
 
 ---
 
@@ -549,10 +589,11 @@ EventTicketBookingSystem/
 - **Google Gemini (`@google/genai`, `gemini-3.5-flash-lite`):** A **runtime product feature** used by admins to parse uploaded PDF/image schedules into structured event rows (completely separate from development-time AI; mocked/stubbed in all tests).
 
 ### Workflow & Real Examples Where Tests Caught Issues
-- **Strict Red-Green-Refactor:** Tests were committed first (`test:`), verified failing, then satisfied (`feat:` / `fix:`).
+- **TDD Compliance (Honest Audit):** Strict test-first (`test:` commit preceding `feat:`/`fix:`) was followed for the core foundation/API phases, check-in/CSV endpoints, PDF/ICS utilities, Gemini document import, cursor pagination, `VirtualInfiniteList`, `Idempotency-Key`, DB safety guard, and hardening suites. Initial admin analytics (`18b9604`), image uploads (`c7603f5`), OTP/Brevo email (`322f97a`), and UI polish modals had tests added after implementation.
 - **Microsecond cursor precision (`e0245f6`):** Integration tests in `cursorPagination.test.ts` caught that page 1 cursors built from JS `Date.toISOString()` truncated PostgreSQL microsecond timestamps, causing duplicate/skipped rows; fixed by selecting `to_char(... AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')` as `sort_key`.
 - **Soft-delete seat math invariant (`c80cda1`):** Stress scenario 8 (`Book vs delete race`) exposed that `EventModel.softDelete` left `seats_available` decremented after cancelling confirmed bookings; fixed by restoring `seats_available = total_seats` in `softDelete`.
 - **Security edge cases (`fb36d09`):** `security.test.ts` exposed that a JWT with a non-UUID `sub` triggered a Postgres `22P02` `400` instead of `401`, and `\u0000` null bytes triggered a Postgres `22021` `500`; fixed in `auth.ts`, `validate.ts`, `errorHandler.ts`, and `event.validator.ts`.
+- **Upload magic bytes, check-in race, and OTP clock (`58a7e3e`):** `hardeningVerify.test.ts` exposed that `UploadController` trusted `Content-Type` without checking magic bytes, `AdminModel.markCheckedIn` lacked an atomic `checked_in_at IS NULL` guard under 20 concurrent check-ins, and `OtpService` used wall-clock `jwt.verify` instead of the injected `Clock`.
 
 <!-- TODO(Samarth): personal reflection on how AI impacted my workflow -->
 - *Prompts to reflect on:*
