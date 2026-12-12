@@ -29,6 +29,9 @@ export function CheckInModal({ isOpen, onClose, onCheckIn, isCheckingIn }: Check
   const streamRef = useRef<MediaStream | null>(null);
 
   const stopCamera = () => {
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
     if (streamRef.current) {
       for (const track of streamRef.current.getTracks()) {
         track.stop();
@@ -64,6 +67,10 @@ export function CheckInModal({ isOpen, onClose, onCheckIn, isCheckingIn }: Check
 
   useEffect(() => {
     if (!cameraActive || !videoRef.current) return;
+    if (streamRef.current && videoRef.current.srcObject !== streamRef.current) {
+      videoRef.current.srcObject = streamRef.current;
+      void videoRef.current.play().catch(() => {});
+    }
     const DetectorCtor = (
       window as unknown as {
         BarcodeDetector?: new (opts: { formats: string[] }) => BarcodeDetectorLike;
@@ -108,10 +115,6 @@ export function CheckInModal({ isOpen, onClose, onCheckIn, isCheckingIn }: Check
       });
       streamRef.current = stream;
       setCameraActive(true);
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        await videoRef.current.play();
-      }
     } catch {
       setCameraNotice('Could not access camera. Please allow camera permissions or enter Pass ID.');
     }
