@@ -11,6 +11,14 @@ const ERROR_MESSAGE_MAP: Record<string, string> = {
   ALREADY_CANCELLED: 'This booking is already cancelled.',
   INVALID_JSON: 'Invalid request format.',
   PAYLOAD_TOO_LARGE: 'The submitted data is too large.',
+  EXTRACTION_NOT_CONFIGURED:
+    'Document import is not configured on the server. Add GEMINI_API_KEY in backend/.env to enable it.',
+  EXTRACTION_FAILED: 'Could not extract events from this document. Please check the file and retry.',
+  EXTRACTION_TIMEOUT: 'Document analysis timed out. Please try again with a smaller or clearer file.',
+  NO_EVENTS_FOUND: 'No events were found in the uploaded document.',
+  FILE_REQUIRED: 'Please select a PDF, PNG, or JPEG file to upload.',
+  UNSUPPORTED_FILE_TYPE: 'Unsupported file type. Please upload a PDF, PNG, or JPEG file.',
+  FILE_TOO_LARGE: 'File size must not exceed 10 MB.',
 };
 
 /**

@@ -6,6 +6,7 @@ import { AdminAnalyticsSection } from '../components/admin/AdminAnalyticsSection
 import { AdminBookingsSection } from '../components/admin/AdminBookingsSection';
 import { EventForm } from '../components/admin/EventForm';
 import { EventTable } from '../components/admin/EventTable';
+import { ImportEventsModal } from '../components/admin/ImportEventsModal';
 import { PageContainer } from '../components/layout/PageContainer';
 import { Button } from '../components/ui/Button';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
@@ -15,6 +16,7 @@ import { Spinner } from '../components/ui/Spinner';
 import { useToast } from '../components/ui/Toast';
 import { useAdminAnalytics, useAdminBookings } from '../hooks/useAdminDashboard';
 import { useAdminEvents } from '../hooks/useAdminEvents';
+import { useImportConfirm, useImportPreview } from '../hooks/useEventImport';
 import { useEvents } from '../hooks/useEvents';
 import { BookingStatus } from '../types/booking';
 import { CreateEventPayload, EventItem, UpdateEventPayload } from '../types/event';
@@ -59,8 +61,11 @@ export function AdminPage() {
   });
 
   const { createMutation, updateMutation, deleteMutation, addSeatsMutation } = useAdminEvents();
+  const importPreviewMutation = useImportPreview();
+  const importConfirmMutation = useImportConfirm();
 
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [isImportOpen, setIsImportOpen] = useState(false);
   const [editingEvent, setEditingEvent] = useState<EventItem | null>(null);
   const [seatsEvent, setSeatsEvent] = useState<EventItem | null>(null);
   const [deletingEvent, setDeletingEvent] = useState<EventItem | null>(null);
@@ -130,7 +135,12 @@ export function AdminPage() {
           </h1>
           <p className="mt-1 text-sm text-slate-500">{meta.subtitle}</p>
         </div>
-        <Button onClick={handleOpenCreate}>+ New event</Button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Button variant="secondary" onClick={() => setIsImportOpen(true)}>
+            Import from document
+          </Button>
+          <Button onClick={handleOpenCreate}>+ New event</Button>
+        </div>
       </div>
 
       {activeTab === 'analytics' && (
@@ -248,6 +258,15 @@ export function AdminPage() {
         isSubmitting={addSeatsMutation.isPending}
         onClose={() => setSeatsEvent(null)}
         onSubmit={handleAddSeats}
+      />
+
+      <ImportEventsModal
+        isOpen={isImportOpen}
+        onClose={() => setIsImportOpen(false)}
+        onPreview={(file) => importPreviewMutation.mutateAsync(file)}
+        onConfirm={(payload) => importConfirmMutation.mutateAsync(payload)}
+        isPreviewing={importPreviewMutation.isPending}
+        isConfirming={importConfirmMutation.isPending}
       />
 
       <ConfirmDialog
