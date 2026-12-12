@@ -9,6 +9,7 @@ import {
 import { Clock } from '../utils/clock';
 import { centsToNumber, toCents } from '../utils/money';
 import { TransactionContext, TransactionManager } from '../utils/transaction';
+import { createEventSchema } from '../validators/event.validator';
 
 export interface EventBookingCanceller {
   cancelConfirmedByEventId(
@@ -88,6 +89,55 @@ export class EventService {
     private readonly txManager: TransactionManager,
     private readonly clock: Clock,
   ) {}
+
+  /**
+   * Dry-run validation for event creation without persisting anything.
+   * Reuses the exact createEventSchema, future-date rule, and eventCode uniqueness check.
+   */
+  async validateCreateCandidate(
+    candidate: unknown,
+  ): Promise<
+    | { valid: true; data: CreateEventInput }
+    | { valid: false; errors: Array<{ field: string; code: string; message: string }> }
+  > {
+    const parsed = createEventSchema.safeParse(candidate);
+    if (!parsed.success) {
+      return {
+        valid: false,
+        errors: parsed.error.issues.map((issue) => ({
+          field: issue.path[0] ? String(issue.path[0]) : 'event',
+          code: 'VALIDATION_ERROR',
+          message: issue.message,
+        })),
+      };
+    }
+
+    const errors: Array<{ field: string; code: string; message: string }> = [];
+    const now = this.clock.now();
+    const parsedDate = new Date(parsed.data.dateTime);
+    if (Number.isNaN(parsedDate.getTime()) || parsedDate.getTime() <= now.getTime()) {
+      errors.push({
+        field: 'dateTime',
+        code: 'VALIDATION_ERROR',
+        message: 'Event dateTime must be in the future',
+      });
+    }
+
+    const existing = await this.eventModel.findByCode(parsed.data.eventCode);
+    if (existing) {
+      errors.push({
+        field: 'eventCode',
+        code: 'EVENT_CODE_EXISTS',
+        message: `Event code "${parsed.data.eventCode}" already exists`,
+      });
+    }
+
+    if (errors.length > 0) {
+      return { valid: false, errors };
+    }
+
+    return { valid: true, data: parsed.data };
+  }
 
   async createEvent(input: CreateEventInput): Promise<PublicEvent> {
     const now = this.clock.now();
