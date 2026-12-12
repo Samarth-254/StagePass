@@ -35,7 +35,7 @@ describe('EventImportService', () => {
       });
 
       expect(cfg.GEMINI_API_KEY).toBeUndefined();
-      expect(cfg.GEMINI_MODEL ?? 'gemini-2.5-flash').toBe('gemini-2.5-flash');
+      expect(cfg.GEMINI_MODEL ?? 'gemini-3.5-flash-lite').toBe('gemini-3.5-flash-lite');
       expect(cfg.GEMINI_TIMEOUT_MS ?? 60000).toBe(60000);
       expect(cfg.IMPORT_DEFAULT_TIMEZONE ?? 'Asia/Kolkata').toBe('Asia/Kolkata');
     });

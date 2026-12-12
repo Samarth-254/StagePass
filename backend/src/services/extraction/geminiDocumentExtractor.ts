@@ -8,7 +8,7 @@ import {
 } from './documentExtractor';
 import { EVENT_EXTRACTION_PROMPT } from './extractionPrompt';
 
-export const DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash';
+export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 
 export interface GeminiClientLike {
   models: {

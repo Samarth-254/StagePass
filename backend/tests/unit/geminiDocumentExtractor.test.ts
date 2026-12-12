@@ -31,7 +31,7 @@ describe('GeminiDocumentExtractor', () => {
 
     const extractor = new GeminiDocumentExtractor({
       apiKey: 'test-secret-key-should-never-leak',
-      model: 'gemini-2.5-flash',
+      model: 'gemini-3.5-flash-lite',
       timeoutMs: 5000,
       client: fakeClient,
     });
@@ -42,7 +42,7 @@ describe('GeminiDocumentExtractor', () => {
     expect(result[0].name).toBe('Indie Night');
     expect(generateContent).toHaveBeenCalledTimes(1);
     const callArg = generateContent.mock.calls[0][0];
-    expect(callArg.model).toBe('gemini-2.5-flash');
+    expect(callArg.model).toBe('gemini-3.5-flash-lite');
     expect(callArg.contents[0]).toEqual({
       inlineData: {
         mimeType: 'application/pdf',
