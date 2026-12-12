@@ -1,6 +1,5 @@
 import { BookingItem } from '../../types/booking';
 import { formatLocalDateTime, formatPrice } from '../../utils/format';
-import { downloadBookingIcs } from '../../utils/icsExport';
 import { downloadBookingPdfTicket } from '../../utils/pdfTicket';
 import { EventArtwork } from '../events/EventArtwork';
 import { Badge } from '../ui/Badge';
@@ -96,9 +95,6 @@ export function BookingDetailModal({
                   onClick={() => downloadBookingPdfTicket(booking)}
                 >
                   Download PDF
-                </Button>
-                <Button variant="secondary" size="sm" onClick={() => downloadBookingIcs(booking)}>
-                  Add to Calendar
                 </Button>
               </div>
             </div>

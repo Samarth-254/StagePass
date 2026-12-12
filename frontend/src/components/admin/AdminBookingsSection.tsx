@@ -4,7 +4,6 @@ import { BookingItem, BookingStatus } from '../../types/booking';
 import { EventItem } from '../../types/event';
 import { CATEGORY_LABELS } from '../../utils/constants';
 import { formatLocalDateTime, formatPrice } from '../../utils/format';
-import { downloadBookingIcs } from '../../utils/icsExport';
 import { downloadBookingPdfTicket } from '../../utils/pdfTicket';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
@@ -319,13 +318,6 @@ export function AdminBookingsSection({
                     }
                   >
                     Download PDF
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => downloadBookingIcs(asBookingItem)}
-                  >
-                    Add to Calendar
                   </Button>
                 </div>
                 <Button variant="secondary" onClick={() => setSelectedBooking(null)}>
