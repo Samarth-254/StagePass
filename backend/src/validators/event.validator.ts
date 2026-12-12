@@ -20,6 +20,7 @@ const ticketPriceSchema = z
   .number()
   .finite()
   .min(0, 'ticketPrice must be >= 0')
+  .max(99999999.99, 'ticketPrice exceeds maximum allowed value')
   .refine(hasMaxTwoDecimals, 'ticketPrice must have at most 2 decimal places');
 
 export const eventIdParamSchema = z.object({

@@ -44,7 +44,9 @@ export function createAuthenticate(userModel: UserRepository, jwtSecret: string)
       return;
     }
 
-    if (typeof payload.sub !== 'string' || !payload.sub) {
+    const uuidRegex =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (typeof payload.sub !== 'string' || !uuidRegex.test(payload.sub)) {
       next(new UnauthorizedError('Invalid token payload'));
       return;
     }

@@ -72,6 +72,11 @@ export function errorHandler(
     return;
   }
 
+  if (hasPgErrorCode(err, '22021') || hasPgErrorCode(err, '22003')) {
+    sendErrorResponse(res, 400, 'VALIDATION_ERROR', 'Invalid input value');
+    return;
+  }
+
   console.error('Unhandled error:', err);
   sendErrorResponse(res, 500, 'INTERNAL_SERVER_ERROR', 'Internal server error');
 }
