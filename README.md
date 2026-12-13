@@ -496,6 +496,14 @@ cd frontend
 npm test                   # Vitest + React Testing Library
 ```
 
+### CI/CD Pipeline
+- **CI (GitHub Actions):** [.github/workflows/ci.yml](.github/workflows/ci.yml) runs on every push and pull request to `main` with two parallel jobs:
+  - `backend`: spins up a `postgres:16-alpine` service container (`event_booking_test`), then runs `npm ci`, `npm run lint`, `npm run build`, `npm test` (unit + integration), and `npm run test:security`.
+  - `frontend`: runs `npm ci`, `npm run lint`, `npm test`, and `npm run build`.
+- **CD (Auto-Deploy on `main`):**
+  - **Frontend (Vercel):** auto-builds `frontend/` and deploys to `https://stagepass-vert.vercel.app`.
+  - **Backend (Render):** auto-builds `backend/`, runs `npm run migrate:latest && npm start`, and verifies `/api/health`.
+
 ---
 
 ## 10. Test Report
@@ -532,6 +540,7 @@ Full generated metrics, combined unit+integration coverage (`84.03%` statements,
 
 ```text
 EventTicketBookingSystem/
+├── .github/workflows/       # GitHub Actions CI pipeline (ci.yml)
 ├── backend/
 │   ├── migrations/          # Knex schema & index migrations
 │   ├── scripts/             # generateTestReport.ts
