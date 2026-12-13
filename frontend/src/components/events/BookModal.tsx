@@ -1,6 +1,7 @@
 import React, { useContext, useEffect, useState } from 'react';
 import { z } from 'zod';
 import { bookingsApi } from '../../api/bookingsApi';
+import { eventsApi } from '../../api/eventsApi';
 import { ApiClientError } from '../../api/httpClient';
 import { AuthContext } from '../../context/AuthContext';
 import { EventItem } from '../../types/event';
@@ -31,6 +32,8 @@ interface BookModalProps {
   event: EventItem | null;
   isOpen: boolean;
   isSubmitting: boolean;
+  bookingError?: { code: string; message: string } | null;
+  onAvailabilityChange?: () => void;
   onClose: () => void;
   onConfirm: (tickets: number, attendee: AttendeeDetails) => void;
   onIdempotencyKeyChange?: (key: string) => void;
@@ -40,6 +43,8 @@ export function BookModal({
   event,
   isOpen,
   isSubmitting,
+  bookingError = null,
+  onAvailabilityChange,
   onClose,
   onConfirm,
   onIdempotencyKeyChange,
@@ -52,6 +57,9 @@ export function BookModal({
   const [phone, setPhone] = useState('');
   const [otpCode, setOtpCode] = useState('');
   const [otpError, setOtpError] = useState<string | null>(null);
+  const [localUnavailable, setLocalUnavailable] = useState<{ title: string; message: string } | null>(
+    null,
+  );
   const [isSendingOtp, setIsSendingOtp] = useState(false);
   const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
   const [errors, setErrors] = useState<Partial<Record<keyof AttendeeDetails, string>>>({});
@@ -66,6 +74,7 @@ export function BookModal({
       setPhone(auth?.user?.phone ?? '');
       setOtpCode('');
       setOtpError(null);
+      setLocalUnavailable(null);
       setErrors({});
     }
   }, [isOpen, event?.id, auth?.user?.name, auth?.user?.email, auth?.user?.phone, onIdempotencyKeyChange]);
@@ -95,6 +104,34 @@ export function BookModal({
     setErrors({});
     setIsSendingOtp(true);
     try {
+      try {
+        const { event: freshEvent } = await eventsApi.getById(event.id);
+        if (freshEvent.seatsAvailable <= 0) {
+          setLocalUnavailable({
+            title: 'All Sold Out',
+            message: 'Sorry, all tickets for this event have just been booked.',
+          });
+          onAvailabilityChange?.();
+          return;
+        }
+        if (freshEvent.seatsAvailable < tickets) {
+          setOtpError(
+            `Only ${freshEvent.seatsAvailable} seat(s) left. Please lower your ticket count.`,
+          );
+          onAvailabilityChange?.();
+          return;
+        }
+      } catch (checkErr) {
+        if (checkErr instanceof ApiClientError && checkErr.status === 404) {
+          setLocalUnavailable({
+            title: 'Event Unavailable',
+            message: checkErr.message,
+          });
+          onAvailabilityChange?.();
+          return;
+        }
+      }
+
       await bookingsApi.sendOtp(event.id, parsed.data.email);
       setStep('otp');
     } catch (err) {
@@ -132,14 +169,66 @@ export function BookModal({
     }
   };
 
+  const unavailableState =
+    localUnavailable ??
+    (bookingError
+      ? {
+          title:
+            bookingError.code === 'EVENT_ALREADY_STARTED'
+              ? 'Event Already Started'
+              : bookingError.code === 'EVENT_NOT_FOUND'
+                ? 'Event Unavailable'
+                : 'All Sold Out',
+          message:
+            bookingError.code === 'INSUFFICIENT_SEATS'
+              ? bookingError.message || 'Sorry, all tickets for this event have just been booked.'
+              : bookingError.message,
+        }
+      : null);
+
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={step === 'details' ? 'Select Tickets' : 'Verify Your Email'}
+      title={
+        unavailableState
+          ? 'Booking Unavailable'
+          : step === 'details'
+            ? 'Select Tickets'
+            : 'Verify Your Email'
+      }
       maxWidthClass="max-w-lg"
     >
-      {step === 'details' ? (
+      {unavailableState ? (
+        <div className="space-y-5 text-center py-2">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-rose-100 text-rose-600">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="h-7 w-7"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="10" />
+              <line x1="15" y1="9" x2="9" y2="15" />
+              <line x1="9" y1="9" x2="15" y2="15" />
+            </svg>
+          </div>
+          <div>
+            <h3 className="font-display text-xl font-extrabold text-slate-900">
+              {unavailableState.title}
+            </h3>
+            <p className="mt-1.5 text-sm text-slate-600">{unavailableState.message}</p>
+          </div>
+          <Button variant="primary" onClick={onClose} className="w-full">
+            Back to Events
+          </Button>
+        </div>
+      ) : step === 'details' ? (
         <form onSubmit={handleSendOtp} className="max-h-[75vh] space-y-4 overflow-y-auto pr-1" noValidate>
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
             <p className="text-[11px] font-bold uppercase tracking-widest text-rose-600">

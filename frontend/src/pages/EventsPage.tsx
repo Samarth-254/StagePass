@@ -34,6 +34,10 @@ export function EventsPage() {
   const bookMutation = useBookEvent();
 
   const [selectedEvent, setSelectedEvent] = useState<EventItem | null>(null);
+  const [bookingConflictError, setBookingConflictError] = useState<{
+    code: string;
+    message: string;
+  } | null>(null);
   const idempotencyKeyRef = useRef<string | undefined>(undefined);
   const [detailEvent, setDetailEvent] = useState<EventItem | null>(null);
   const [confirmedBooking, setConfirmedBooking] = useState<{
@@ -194,8 +198,11 @@ export function EventsPage() {
       showToast(message, 'error');
       if (
         err instanceof ApiClientError &&
-        (err.code === 'INSUFFICIENT_SEATS' || err.code === 'EVENT_ALREADY_STARTED')
+        (err.code === 'INSUFFICIENT_SEATS' ||
+          err.code === 'EVENT_ALREADY_STARTED' ||
+          err.code === 'EVENT_NOT_FOUND')
       ) {
+        setBookingConflictError({ code: err.code, message });
         void infiniteQuery.refetch();
       }
     }
@@ -462,7 +469,12 @@ export function EventsPage() {
         event={selectedEvent}
         isOpen={Boolean(selectedEvent)}
         isSubmitting={bookMutation.isPending}
-        onClose={() => setSelectedEvent(null)}
+        bookingError={bookingConflictError}
+        onAvailabilityChange={() => void infiniteQuery.refetch()}
+        onClose={() => {
+          setSelectedEvent(null);
+          setBookingConflictError(null);
+        }}
         onConfirm={handleConfirmBooking}
         onIdempotencyKeyChange={(key) => {
           idempotencyKeyRef.current = key;
