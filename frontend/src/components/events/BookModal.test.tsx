@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { bookingsApi } from '../../api/bookingsApi';
+import { eventsApi } from '../../api/eventsApi';
 import { EventItem } from '../../types/event';
 import { BookModal } from './BookModal';
 
@@ -82,5 +83,52 @@ describe('BookModal', () => {
     expect(screen.getByRole('button', { name: /send verification code/i })).toBeDisabled();
     expect(screen.getByRole('button', { name: /increase tickets/i })).toBeDisabled();
     expect(screen.getByRole('button', { name: /decrease tickets/i })).toBeDisabled();
+  });
+
+  it('checks seat availability before sending OTP and shows All Sold Out if 0 seats remain', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(eventsApi, 'getById').mockResolvedValueOnce({
+      ...sampleEvent,
+      seatsAvailable: 0,
+    });
+    const sendOtpSpy = vi.spyOn(bookingsApi, 'sendOtp');
+
+    render(
+      <BookModal
+        event={sampleEvent}
+        isOpen={true}
+        isSubmitting={false}
+        onClose={vi.fn()}
+        onConfirm={vi.fn()}
+      />,
+    );
+
+    await user.type(screen.getByLabelText(/full name/i), 'Aarav Sharma');
+    await user.type(screen.getByLabelText(/email/i), 'aarav@example.com');
+    await user.type(screen.getByLabelText(/phone number/i), '9876543210');
+    await user.click(screen.getByRole('button', { name: /send verification code/i }));
+
+    expect(await screen.findByText(/all sold out/i)).toBeInTheDocument();
+    expect(sendOtpSpy).not.toHaveBeenCalled();
+  });
+
+  it('shows All Sold Out screen instead of OTP form when booking fails with INSUFFICIENT_SEATS', () => {
+    render(
+      <BookModal
+        event={sampleEvent}
+        isOpen={true}
+        isSubmitting={false}
+        bookingError={{
+          code: 'INSUFFICIENT_SEATS',
+          message: 'Not enough seats remaining. Only 0 seat(s) available.',
+        }}
+        onClose={vi.fn()}
+        onConfirm={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText(/all sold out/i)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /send verification code/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /back to events/i })).toBeInTheDocument();
   });
 });
