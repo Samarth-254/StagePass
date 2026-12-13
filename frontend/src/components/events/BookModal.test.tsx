@@ -22,6 +22,7 @@ describe('BookModal', () => {
   it('validates attendee details, sends 6-digit OTP, verifies code, and submits booking', async () => {
     const user = userEvent.setup();
     const onConfirm = vi.fn();
+    vi.spyOn(eventsApi, 'getById').mockResolvedValueOnce({ event: sampleEvent });
     vi.spyOn(bookingsApi, 'sendOtp').mockResolvedValueOnce({ sent: true });
     vi.spyOn(bookingsApi, 'verifyOtp').mockResolvedValueOnce({
       verified: true,
@@ -88,8 +89,10 @@ describe('BookModal', () => {
   it('checks seat availability before sending OTP and shows All Sold Out if 0 seats remain', async () => {
     const user = userEvent.setup();
     vi.spyOn(eventsApi, 'getById').mockResolvedValueOnce({
-      ...sampleEvent,
-      seatsAvailable: 0,
+      event: {
+        ...sampleEvent,
+        seatsAvailable: 0,
+      },
     });
     const sendOtpSpy = vi.spyOn(bookingsApi, 'sendOtp');
 
