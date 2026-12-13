@@ -14,11 +14,9 @@ A full-stack Event Ticket Booking System built with strict Test-Driven Developme
 - [8. Getting Started](#8-getting-started)
 - [9. Running Tests](#9-running-tests)
 - [10. Test Report](#10-test-report)
-- [11. Screenshots](#11-screenshots)
-- [12. Project Structure](#12-project-structure)
-- [13. Security Considerations & Known Limitations](#13-security-considerations--known-limitations)
-- [14. My AI Usage](#14-my-ai-usage)
-- [15. Submission Checklist](#15-submission-checklist)
+- [11. Project Structure](#11-project-structure)
+- [12. Security Considerations & Known Limitations](#12-security-considerations--known-limitations)
+- [13. My AI Usage](#13-my-ai-usage)
 
 ---
 
@@ -520,23 +518,7 @@ Full generated metrics, combined unit+integration coverage (`84.03%` statements,
 
 ---
 
-## 11. Screenshots
-
-| View | File | Status |
-|---|---|---|
-| Login Page | `docs/screenshots/login.png` | TODO: add screenshot |
-| Events List | `docs/screenshots/events-list.png` | TODO: add screenshot |
-| Event Filters | `docs/screenshots/events-filters.png` | TODO: add screenshot |
-| Booking Modal | `docs/screenshots/book-modal.png` | TODO: add screenshot |
-| My Bookings | `docs/screenshots/my-bookings.png` | TODO: add screenshot |
-| Admin Dashboard | `docs/screenshots/admin-dashboard.png` | TODO: add screenshot |
-| Admin Event Form | `docs/screenshots/admin-event-form.png` | TODO: add screenshot |
-| Document Import Review | `docs/screenshots/import-review.png` | TODO: add screenshot |
-| Mobile View (360px) | `docs/screenshots/mobile-view.png` | TODO: add screenshot |
-
----
-
-## 12. Project Structure
+## 11. Project Structure
 
 ```text
 EventTicketBookingSystem/
@@ -579,7 +561,7 @@ EventTicketBookingSystem/
 
 ---
 
-## 13. Security Considerations & Known Limitations
+## 12. Security Considerations & Known Limitations
 
 - **Token storage:** JWTs are stored in `localStorage` for SPA simplicity; in production, pair with a strict CSP and short token TTL or migrate to `HttpOnly` cookies.
 - **No rate limiting:** Express rate limiting is not enabled on `/api/auth/*` or `/api/events/*/book`.
@@ -590,7 +572,7 @@ EventTicketBookingSystem/
 
 ---
 
-## 14. My AI Usage
+## 13. My AI Usage
 
 ### Tools & Roles
 - **Antigravity (Implementation Agent):** Used for TDD implementation, test writing, debugging, and refactoring across Phases 1–5; commits carry the `Co-authored-by: Antigravity <antigravity@users.noreply.github.com>` trailer.
@@ -609,13 +591,3 @@ EventTicketBookingSystem/
   - How did strict TDD (writing failing tests before implementation) change how much you trusted AI-generated code?
   - Which real bug caught by the hardening tests gave you the most confidence in the system?
   - Where did you have to steer or constrain the AI to match your architecture?
-
----
-
-## 15. Submission Checklist
-
-- [ ] `prompts/` folder contains raw AI chat exports
-- [ ] Every commit includes the `Co-authored-by: Antigravity <antigravity@users.noreply.github.com>` trailer
-- [ ] No secrets, `.env`, or credentials committed in git history
-- [ ] Fresh repository with original commit history
-- [ ] All UI screenshots added under `docs/screenshots/`
