@@ -33,7 +33,7 @@ export function EventDetailModal({ event, isOpen, onClose, onBook }: EventDetail
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={event.name} maxWidthClass="max-w-2xl">
-      <div className="max-h-[75vh] space-y-5 overflow-y-auto pr-1">
+      <div className="space-y-5">
         <div className="relative h-56 w-full overflow-hidden rounded-2xl">
           <EventArtwork
             category={event.category}
@@ -106,7 +106,7 @@ export function EventDetailModal({ event, isOpen, onClose, onBook }: EventDetail
           </ul>
         </div>
 
-        <div className="flex items-center justify-between border-t border-slate-100 pt-4">
+        <div className="flex flex-col gap-3 border-t border-slate-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-xs font-medium text-slate-500">Ticket price</p>
             <p className="font-display text-2xl font-extrabold text-slate-900">

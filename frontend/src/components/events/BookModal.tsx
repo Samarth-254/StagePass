@@ -229,7 +229,7 @@ export function BookModal({
           </Button>
         </div>
       ) : step === 'details' ? (
-        <form onSubmit={handleSendOtp} className="max-h-[75vh] space-y-4 overflow-y-auto pr-1" noValidate>
+        <form onSubmit={handleSendOtp} className="space-y-4" noValidate>
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
             <p className="text-[11px] font-bold uppercase tracking-widest text-rose-600">
               {event.eventCode}

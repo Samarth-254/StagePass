@@ -29,7 +29,7 @@ export function BookingSuccessModal({
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Booking Confirmed" maxWidthClass="max-w-md">
-      <div className="space-y-5 text-center">
+      <div className="space-y-5 pt-2 text-center">
         <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-3xl text-emerald-600 ring-8 ring-emerald-50">
           ✓
         </div>
@@ -70,13 +70,13 @@ export function BookingSuccessModal({
           <dl className="space-y-1.5 text-xs">
             {attendee && (
               <>
-                <div className="flex justify-between">
-                  <dt className="text-slate-500">Attendee</dt>
-                  <dd className="font-semibold text-slate-900">{attendee.name}</dd>
+                <div className="flex flex-col gap-0.5 sm:flex-row sm:justify-between sm:gap-4">
+                  <dt className="shrink-0 text-slate-500">Attendee</dt>
+                  <dd className="font-semibold text-slate-900 sm:text-right">{attendee.name}</dd>
                 </div>
-                <div className="flex justify-between">
-                  <dt className="text-slate-500">Contact</dt>
-                  <dd className="font-medium text-slate-700">
+                <div className="flex flex-col gap-0.5 sm:flex-row sm:justify-between sm:gap-4">
+                  <dt className="shrink-0 text-slate-500">Contact</dt>
+                  <dd className="break-all font-medium text-slate-700 sm:text-right">
                     {attendee.email} &middot; {attendee.phone}
                   </dd>
                 </div>

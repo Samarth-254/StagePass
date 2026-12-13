@@ -67,7 +67,7 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs transition-opacity"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-3 backdrop-blur-xs transition-opacity sm:p-4"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) {
           onClose();
@@ -80,10 +80,10 @@ export function Modal({
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className={`animate-modal-in w-full ${maxWidthClass} rounded-2xl bg-white p-6 text-slate-900 shadow-2xl ring-1 ring-slate-200 focus:outline-none`}
+        className={`animate-modal-in flex max-h-[90dvh] w-full flex-col ${maxWidthClass} rounded-2xl bg-white p-4 text-slate-900 shadow-2xl ring-1 ring-slate-200 focus:outline-none sm:p-6`}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-slate-100 pb-4">
-          <h2 id={titleId} className="font-display text-lg font-bold text-slate-900">
+        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-slate-100 pb-3 sm:pb-4">
+          <h2 id={titleId} className="font-display text-base font-bold text-slate-900 sm:text-lg">
             {title}
           </h2>
           <button
@@ -97,7 +97,7 @@ export function Modal({
             </span>
           </button>
         </div>
-        <div className="mt-5">{children}</div>
+        <div className="mt-4 min-h-0 flex-1 overflow-y-auto sm:mt-5">{children}</div>
       </div>
     </div>
   );
